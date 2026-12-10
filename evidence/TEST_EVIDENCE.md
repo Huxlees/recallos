@@ -1,0 +1,14 @@
+# Test evidence
+
+Prompt 00 has a documentation-only baseline. Application test suites begin with platform implementation.
+
+| Date | Check | Result | Scope |
+| --- | --- | --- | --- |
+| 2026-12-10 | Inspect the starting workspace and run `git status --short --branch`. | The workspace was empty and Git reported it was outside a repository. | Prompt 00 preflight |
+| 2026-12-10 | Run `dotnet --list-sdks`, `node --version`, and `npm.cmd --version`. Locate Docker CLI. | .NET SDK 9.0.302, Node 22.12.0, and npm 11.6.2 were found. Docker CLI was present. | Prompt 04 setup inputs |
+| 2026-12-10 | Compare the workspace inventory and requirement and prompt IDs to the brief. Validate local Markdown link targets in PowerShell. | Confirmed 15 files, 30 requirement IDs, 28 prompt IDs, and 23 valid local links. | Prompt 00 documentation |
+| 2026-12-10 | Run `git diff --cached --check`, count requirement and prompt rows, and validate relative Markdown link targets. | Staged whitespace check passed. Found 30 requirement rows, 28 prompt rows, and zero missing local link targets. | `prompt-00` |
+
+## Verification records for implementation
+
+For each check, log requirement IDs, revision, suite or scenario, exact command, environment and fixture, recorded result, and output location. Include the number of passed, failed, and skipped tests and any known defects that affect release claims.

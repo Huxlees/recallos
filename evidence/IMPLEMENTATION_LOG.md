@@ -1,0 +1,17 @@
+# Implementation log
+
+| Date | Finding | Action and result |
+| --- | --- | --- |
+| 2026-12-10 | Product owner requested autonomous delivery, troubleshooting, and rolling prompt and documentation updates. | Added a persistent execution prompt and replaced internal stop points with verification milestones. |
+| 2026-12-10 | Default SDK is .NET 9. The ordinary sandbox blocked registry and SDK DNS lookups. Git metadata write was denied. | Checked cached development packages and requested a scoped workspace-local SDK download. Local application work proceeds while setup is resolved. |
+| 2026-12-10 | Scoped setup commands succeeded. | Initialized Git on `main`, verified the .NET 10.0.404 SDK archive against Microsoft's SHA-512, and installed 124 npm packages with the workspace cache. |
+| 2026-12-10 | The first API restore failed with NU1902/NU1903. | Pinned Identity and matching Microsoft packages to 10.0.16, OpenAPI to 2.7.5, and the SQLite bundle to 3.0.3. Verify the revised lock and actual runtime before closing the finding. [Identity](https://github.com/advisories/GHSA-47j5-f64q-w7xc) · [OpenAPI](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc) · [SQLite](https://github.com/advisories/GHSA-2m69-gcr7-jv3q) |
+
+## Stage checkpoints
+
+| Date | Checkpoint | Remark and evidence | Push |
+| --- | --- | --- | --- |
+| 2026-12-10 | `prompt-00` | Established the project charter, R01–R30 scope, roadmap, and evidence rules. Recorded the stage-by-stage Git workflow. See the [planning checks](TEST_EVIDENCE.md). | Pending remote and branch confirmation |
+
+Record a successful push with the timestamp, remote branch, and verified commit SHA. Reference the tag when writing evidence in the same commit as the checkpoint.
+| 2026-12-10 | The upgraded ASP.NET package requires OpenAPI 2.13.0 or newer. The 2.7.5 direct pin caused NU1605. | Removed the unnecessary direct pin so the parent selects its patched range. Verified that the workspace now contains .NET and ASP.NET Core runtimes 10.0.16. |
