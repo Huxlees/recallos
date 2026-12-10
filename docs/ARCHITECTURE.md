@@ -1,5 +1,7 @@
 # Architecture baseline
 
+The [workflow, data, and API contracts](03_WORKFLOW_CONTRACTS.md) define the case transitions, persistence boundaries, and demo API behavior for implementation and verification.
+
 Use a modular .NET 10 ASP.NET Core application with an API and BackgroundService. The React and TypeScript staff console uses Tailwind CSS and shadcn/ui, and calls a typed API client. EF Core uses SQLite for local demonstrations. Keep the data model portable and verify critical constraints on PostgreSQL before claiming provider support. Use ASP.NET Core Identity with organization and clinic membership checks. Publish OpenAPI and use xUnit, Vitest, and Playwright for layered verification.
 
 ```mermaid

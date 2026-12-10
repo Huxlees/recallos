@@ -10,6 +10,7 @@ Prompt 00 has a documentation-only baseline. Application test suites begin with 
 | 2026-12-10 | Run `git diff --cached --check`, count requirement and prompt rows, and validate relative Markdown link targets. | Staged whitespace check passed. Found 30 requirement rows, 28 prompt rows, and zero missing local link targets. | `prompt-00` |
 | 2026-12-11 | Count discovery personas, stories, numbered scenarios, failure cases, and interview questions in `docs/01_DISCOVERY.md`. | Verified 5 personas, 15 stories, 20 sequential scenarios, 10 failure cases, and 10 questions. Organizer materials and field validation are pending. | `prompt-01` |
 | 2026-12-11 | Compare `R01`–`R30` rows in the requirements matrix with the IDs in `docs/02_ACCEPTANCE.md`, count roles, and verify local links. | All 30 IDs match, six role boundaries are defined, and all local link targets exist. This checks the acceptance specification. | `prompt-02` |
+| 2026-12-11 | Compare state names and route groups in `docs/03_WORKFLOW_CONTRACTS.md` with `CaseState` and the endpoint mappings in the local application draft. Verify local links. | All eight state names and 17 core route groups match. Local link targets exist. Runtime transition, migration, and API checks remain open. | `prompt-03` |
 
 ## Verification records for implementation
 
