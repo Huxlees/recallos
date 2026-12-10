@@ -1,6 +1,6 @@
 # Product requirements and traceability
 
-Prompt 00 establishes the scope and initial requirement IDs. Every row is **planned**. Prompt 02 expands each row into detailed permissions, validation, failure behavior, and test cases. Record implementation paths, test names, and outcomes against each ID as work lands.
+Prompt 00 establishes the scope and initial requirement IDs. The [detailed acceptance criteria](02_ACCEPTANCE.md) define permissions, validation, failure behavior, and verification for R01–R30. Record implementation paths, test names, and outcomes against each ID as work lands. Each requirement remains planned until its checks are recorded.
 
 ## Working scope
 
