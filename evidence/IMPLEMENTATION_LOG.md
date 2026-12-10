@@ -11,7 +11,8 @@
 
 | Date | Checkpoint | Remark and evidence | Push |
 | --- | --- | --- | --- |
-| 2026-12-10 | `prompt-00` | Established the project charter, R01–R30 scope, roadmap, and evidence rules. Recorded the stage-by-stage Git workflow. See the [planning checks](TEST_EVIDENCE.md). | Pending remote and branch confirmation |
+| 2026-12-10 | `prompt-00` | Established the project charter, R01–R30 scope, roadmap, and evidence rules. Recorded the stage-by-stage Git workflow. See the [planning checks](TEST_EVIDENCE.md). | Verified on `origin/main` and `prompt-00` at 2026-12-11 00:00:07 IST. Commit `ac40efd74eb3f9e95f962ee5332aee6e009b7f2d`. |
+| 2026-12-11 | `prompt-01` | Recorded five personas, 15 stories, 20 synthetic scenarios, 10 failure cases, 10 interview questions, and judge-facing publication rules. Organizer materials and real-world discovery remain open. See the [discovery checks](TEST_EVIDENCE.md). | Remote verification follows the checkpoint push |
 
 Record a successful push with the timestamp, remote branch, and verified commit SHA. Reference the tag when writing evidence in the same commit as the checkpoint.
 | 2026-12-10 | The upgraded ASP.NET package requires OpenAPI 2.13.0 or newer. The 2.7.5 direct pin caused NU1605. | Removed the unnecessary direct pin so the parent selects its patched range. Verified that the workspace now contains .NET and ASP.NET Core runtimes 10.0.16. |

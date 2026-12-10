@@ -8,5 +8,6 @@ Read [Start here](docs/00_START_HERE.md) and the current [roadmap](docs/IMPLEMEN
 - Use persisted data for displayed metrics. Connect each user action to validation, permissions, business logic, and persistence as applicable. Include loading, error, and empty states in operational screens.
 - For each implementation phase, identify relevant requirements, implement the approved work, run the corresponding checks, review the diff, and update documentation and evidence. Report actual results and outstanding work.
 - Commit and push each roadmap prompt checkpoint separately to the authorized Git destination. Include the stage remark and verify the remote revision as described in the [execution prompt](docs/EXECUTION_PROMPT.md).
+- Keep the public repository focused on the application, reproducible setup, synthetic fixtures, tests, and evidence judges need to assess the challenge. Keep local tooling, generated output, and private working notes in ignored paths.
 - Coordinate changes to migrations, shared contracts, and workflow transitions. Keep tenant isolation, consent, restart recovery, and idempotency covered as these paths evolve.
 - Obtain explicit authorization before external deployment, publication, external messaging, or submission.

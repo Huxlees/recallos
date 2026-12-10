@@ -8,6 +8,7 @@ Prompt 00 has a documentation-only baseline. Application test suites begin with 
 | 2026-12-10 | Run `dotnet --list-sdks`, `node --version`, and `npm.cmd --version`. Locate Docker CLI. | .NET SDK 9.0.302, Node 22.12.0, and npm 11.6.2 were found. Docker CLI was present. | Prompt 04 setup inputs |
 | 2026-12-10 | Compare the workspace inventory and requirement and prompt IDs to the brief. Validate local Markdown link targets in PowerShell. | Confirmed 15 files, 30 requirement IDs, 28 prompt IDs, and 23 valid local links. | Prompt 00 documentation |
 | 2026-12-10 | Run `git diff --cached --check`, count requirement and prompt rows, and validate relative Markdown link targets. | Staged whitespace check passed. Found 30 requirement rows, 28 prompt rows, and zero missing local link targets. | `prompt-00` |
+| 2026-12-11 | Count discovery personas, stories, numbered scenarios, failure cases, and interview questions in `docs/01_DISCOVERY.md`. | Verified 5 personas, 15 stories, 20 sequential scenarios, 10 failure cases, and 10 questions. Organizer materials and field validation are pending. | `prompt-01` |
 
 ## Verification records for implementation
 

@@ -1,6 +1,6 @@
 # Evidence guide
 
-Keep only evidence that helps reproduce a finding or verify a requirement. Use synthetic fixtures and review outputs for secrets and unnecessary patient-like information before committing them.
+Publish evidence that helps judges run the demo, reproduce a result, or verify a requirement. Use synthetic fixtures and review staged files for secrets and unnecessary patient-like information. Store private notes and raw local captures in the ignored `evidence/local/` directory.
 
 | Record | Contents |
 | --- | --- |

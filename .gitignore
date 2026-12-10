@@ -35,3 +35,4 @@ appsettings.Local.json
 Thumbs.db
 .tooling/
 .run/
+/evidence/local/
