@@ -26,7 +26,8 @@ export function Patients({ staff }: { staff: Session }) {
 
 export function PatientProfile({ staff, id }: { staff: Session; id: string }) {
   const [edit, setEdit] = useState(false);
-  const profile = useLoad<{ patient: Patient; cases: Pick<CaseRow, "id" | "title" | "dueAt" | "state" | "priority">[]; timeline: Audit[] }>(`/api/patients/${id}`);
+  const profile = useLoad<{ patient: Patient; cases: Pick<CaseRow, "id" | "title" | "dueAt" | "state" | "priority">[];
+    timeline: Pick<Audit, "id" | "caseId" | "action" | "actor" | "at" | "reason">[] }>(`/api/patients/${id}`);
   return <Load result={profile}>{({ patient, cases, timeline }) => <>
     <Heading title={patient.name} description={patient.externalId} back="#/patients" actions={staff.canCoordinate && <>
       <Button onClick={() => setEdit(true)}>Edit patient</Button><LinkButton href={`#/cases/new?patient=${patient.id}`} primary><Plus size={17} /> New follow-up</LinkButton>
@@ -133,6 +134,7 @@ export function CaseDetails({ staff, id }: { staff: Session; id: string }) {
           <div><dt>Category</dt><dd>{item.category}</dd></div><div><dt>Priority</dt><dd><Badge value={item.priority} /></dd></div>
           <div><dt>Due time</dt><dd>{date(item.dueAt, staff.timeZone, true)}</dd></div>
           {staff.canCoordinate && <><div><dt>Preferred channel</dt><dd>{label(item.patient.preferredChannel)}</dd></div>
+            <div><dt>Owner</dt><dd>{staffList.data?.find(member => member.id === item.assigneeId)?.displayName ?? "Unassigned"}</dd></div>
             <div><dt>Policy</dt><dd>{item.policy.name} · v{item.policy.version}</dd></div></>}
         </dl>
         {(staff.canCoordinate || staff.canSchedule) && <div className="record-actions">
