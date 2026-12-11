@@ -69,6 +69,12 @@ test("staff can verify a case after simulated outreach and a reply", async ({ pa
     await mkdir(evidence, { recursive: true });
     await page.screenshot({ path: join(evidence, "verified-outcome.png"), fullPage: true });
   }
+  await page.getByRole("link", { name: "Open scheduling" }).click();
+  await expect(page.getByRole("heading", { name: "Staff calendar" })).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "This week" }).click();
+  await expect(page.getByRole("table").getByRole("link", { name: "Callback" })).toBeVisible();
+  await page.goto(caseUrl);
   await page.getByRole("link", { name: "Browser Sample Patient" }).click();
   await expect(page.getByRole("heading", { name: "Patient timeline" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Outcome verified" })).toBeVisible();

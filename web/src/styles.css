@@ -144,6 +144,12 @@ a.metric-card:hover { border-color: #a9ccba; }
 .activity-list li { display: flex; gap: 8px; font-size: 11.5px; }
 .activity-list small { display: block; margin-top: 2px; font-size: 10px; }
 .activity-dot { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; color: #227557; background: #ecf6f0; flex: 0 0 25px; }
+.calendar-week { display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)); overflow: auto; border-top: 1px solid var(--line); }
+.calendar-day { min-height: 112px; padding: 9px; border-right: 1px solid var(--line); }
+.calendar-day:last-child { border-right: 0; }
+.calendar-day h3 { font-size: 11px; font-weight: 710; margin-bottom: 6px; }
+.calendar-booking { display: grid; padding: 6px; margin-top: 5px; border-radius: 6px; background: #eaf5ee; color: #235b42; font-size: 10.5px; }
+.calendar-booking:hover { background: #d7ede1; }
 .table-scroll { overflow: auto; }
 table { width: 100%; border-collapse: collapse; color: #2a4940; font-size: 12px; text-align: left; }
 thead { background: #f6f9f7; color: #56726a; }

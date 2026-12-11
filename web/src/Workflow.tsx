@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FlaskConical, Play, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FlaskConical, Play, Plus } from "lucide-react";
 import {
   actions, date, intents, label, request, searchPath, useLoad,
   type Appointment, type Attempt, type Audit, type Page, type Policy, type Reply, type Session, type Staff, type Task,
@@ -143,8 +143,28 @@ export function Scheduling({ staff }: { staff: Session }) {
   const team = useLoad<Staff[]>("/api/staff");
   const [selected, pick] = useState<Appointment | null>(null);
   const [update, setUpdate] = useState(false);
+  const [week, setWeek] = useState(0);
   const close = () => { pick(null); bookings.reload(); };
+  const days = calendarWeek(staff.timeZone, week);
   return <><Heading title="Scheduling" description={`Manage appointments and callbacks · ${staff.timeZone}`} />
+    <Panel title="Staff calendar" description={`${days[0].label} – ${days[6].label}`}
+      action={<div className="heading-actions">
+        <button className="icon-button" aria-label="Previous week" onClick={() => setWeek(value => value - 1)}><ChevronLeft size={17} /></button>
+        {week !== 0 && <Button onClick={() => setWeek(0)}>This week</Button>}
+        <button className="icon-button" aria-label="Next week" onClick={() => setWeek(value => value + 1)}><ChevronRight size={17} /></button>
+      </div>}>
+      <Load result={bookings}>{items => <div className="calendar-week">
+        {days.map(day => <div className="calendar-day" key={day.key}>
+          <h3>{day.label}</h3>
+          {items.filter(item => item.status !== "Cancelled" && calendarDate(item.startsAt, staff.timeZone) === day.key)
+            .sort((left, right) => left.startsAt - right.startsAt)
+            .map(item => <a className="calendar-booking" key={item.id} href={`#/cases/${item.caseId}`}>
+              <strong>{new Intl.DateTimeFormat("en", { timeZone: staff.timeZone, hour: "numeric", minute: "2-digit" }).format(item.startsAt)} · {item.kind}</strong>
+              <small>{team.data?.find(member => member.id === item.staffId)?.displayName ?? "Former staff"}</small>
+            </a>)}
+        </div>)}
+      </div>}</Load>
+    </Panel>
     <Panel title="Clinic bookings"><Load result={bookings}>{items => items.length ? <Table headers={["Booking", "Staff member", "Starts", "Status", "Actions"]}>
       {items.map(item => <tr key={item.id}><td><a className="record-title" href={`#/cases/${item.caseId}`}>{item.kind}</a></td>
         <td>{team.data?.find(member => member.id === item.staffId)?.displayName ?? "Former staff"}</td>
@@ -159,6 +179,22 @@ export function Scheduling({ staff }: { staff: Session }) {
         <Field title="Reason"><input name="reason" maxLength={300} required /></Field></Form>
         : <ScheduleForm caseId={selected.caseId} staff={team.data ?? []} booking={selected} close={close} />}
     </Modal>}</>;
+}
+
+function calendarWeek(timeZone: string, offset: number) {
+  const today = new Date(`${calendarDate(Date.now(), timeZone)}T12:00:00Z`);
+  const weekStart = today.getUTCDate() - (today.getUTCDay() + 6) % 7 + offset * 7;
+  const heading = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(today);
+    day.setUTCDate(weekStart + index);
+    return { key: day.toISOString().slice(0, 10), label: heading.format(day) };
+  });
+}
+
+function calendarDate(instant: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(instant);
+  return ["year", "month", "day"].map(part => parts.find(item => item.type === part)?.value).join("-");
 }
 
 export function Policies({ staff }: { staff: Session }) {
