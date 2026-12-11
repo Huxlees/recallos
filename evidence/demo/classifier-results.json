@@ -1,0 +1,897 @@
+{
+  "provider": "baseline-en-v1",
+  "total": 100,
+  "correct": 90,
+  "accuracy": 90,
+  "escalationAgreement": 93,
+  "escalationFalsePositives": 7,
+  "escalationFalseNegatives": 0,
+  "classes": [
+    {
+      "label": "Acknowledged",
+      "precision": 100,
+      "recall": 80
+    },
+    {
+      "label": "Callback",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "Reschedule",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "UnableToAttend",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "ReportsCompleted",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "Question",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "Declined",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "OptOut",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "Ambiguous",
+      "precision": 100,
+      "recall": 90
+    },
+    {
+      "label": "Unrecognized",
+      "precision": 50,
+      "recall": 100
+    }
+  ],
+  "labels": [
+    "Acknowledged",
+    "Callback",
+    "Reschedule",
+    "UnableToAttend",
+    "ReportsCompleted",
+    "Question",
+    "Declined",
+    "OptOut",
+    "Ambiguous",
+    "Unrecognized"
+  ],
+  "confusion": [
+    [
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      9,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10
+    ]
+  ],
+  "cases": [
+    {
+      "text": "Okay",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Confirmed",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "I will attend",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Understood",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Thanks",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "I'll be there",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Acknowledged",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Got it",
+      "expected": "Acknowledged",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "OK, thank you",
+      "expected": "Acknowledged",
+      "actual": "Acknowledged",
+      "confidence": 90,
+      "action": "Acknowledge"
+    },
+    {
+      "text": "Yes, noted",
+      "expected": "Acknowledged",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Call me",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Callback please",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Please phone me",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Can you give me a call?",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Ring me later",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Please call back",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "I'd like to speak to someone",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Call me on 2027-02-10",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "I'd like a callback",
+      "expected": "Callback",
+      "actual": "Callback",
+      "confidence": 92,
+      "action": "Callback"
+    },
+    {
+      "text": "Reach me by phone",
+      "expected": "Callback",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Can I reschedule?",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Please rebook",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Another day would work",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Move my appointment",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Change the date",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Another time please",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Can we change my appointment?",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Rebook on 2027-02-11",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Could we change the time?",
+      "expected": "Reschedule",
+      "actual": "Reschedule",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "A later slot please",
+      "expected": "Reschedule",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "I cannot attend",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I can't come",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I cannot make it",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I am unable to attend",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I won't be able to attend",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I cannot come",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I can't make it today",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "Sadly I can't attend",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I'm unable to come in",
+      "expected": "UnableToAttend",
+      "actual": "UnableToAttend",
+      "confidence": 92,
+      "action": "Reschedule"
+    },
+    {
+      "text": "I will be out of town",
+      "expected": "UnableToAttend",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Already completed",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "I already attended",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "All done thanks",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "I completed this",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "I attended last week",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "I had the test",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "I had my appointment",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "Already done",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "Already went yesterday",
+      "expected": "ReportsCompleted",
+      "actual": "ReportsCompleted",
+      "confidence": 92,
+      "action": "VerifyOutcome"
+    },
+    {
+      "text": "They saw me yesterday",
+      "expected": "ReportsCompleted",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Where is the clinic?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I have a question",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "How do I prepare?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Which test?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Where do I go?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "What should I bring?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I need help",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "How can I find the building?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "What time is the visit?",
+      "expected": "Question",
+      "actual": "Question",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Could someone clarify the details",
+      "expected": "Question",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "No thanks",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Not interested",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I decline",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I don't want the follow-up",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I won't be attending",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I do not want another visit",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "No thanks, please close",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "I decline this appointment",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Not interested right now",
+      "expected": "Declined",
+      "actual": "Declined",
+      "confidence": 92,
+      "action": "Escalate"
+    },
+    {
+      "text": "Please cancel the referral",
+      "expected": "Declined",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "STOP",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Unsubscribe",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Opt out",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Do not contact me",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Don't message me",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Please stop texting",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Do not text",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Don't contact this number",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "I'd like to opt-out",
+      "expected": "OptOut",
+      "actual": "OptOut",
+      "confidence": 98,
+      "action": "OptOut"
+    },
+    {
+      "text": "Remove me from reminders",
+      "expected": "OptOut",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Maybe",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Perhaps later",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Not sure",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "I guess that could work",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Call me or reschedule",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "I already attended but could you call me?",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Maybe I need to change the time",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "I am not sure if I attended",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Thanks, perhaps",
+      "expected": "Ambiguous",
+      "actual": "Ambiguous",
+      "confidence": 38,
+      "action": "Escalate"
+    },
+    {
+      "text": "Yes and no",
+      "expected": "Ambiguous",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "blue triangle",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "WED-17XX",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "🌻",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "My neighbor has a dog",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "printer disconnected",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "12517",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "........",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "keyboard test",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Sunshine",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    },
+    {
+      "text": "Forwarding from the old number",
+      "expected": "Unrecognized",
+      "actual": "Unrecognized",
+      "confidence": 25,
+      "action": "Escalate"
+    }
+  ]
+}

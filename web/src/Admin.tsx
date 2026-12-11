@@ -113,9 +113,11 @@ export function Integrations() {
 }
 
 type EvaluationData = { provider: string; total: number; correct: number; accuracy: number; escalationAgreement: number; escalationFalsePositives: number;
+  escalationFalseNegatives: number;
   classes: { label: string; precision: number; recall: number }[]; labels: string[]; confusion: number[][];
   cases: { text: string; expected: string; actual: string; confidence: number }[] };
-type Classification = { intent: string; confidence: number; suggestedAction: string; explanation: string };
+type Classification = { intent: string; confidence: number; suggestedAction: string; explanation: string; explicitDate: string | null;
+  requiresReview: boolean };
 
 export function Evaluation({ staff }: { staff: Session }) {
   const report = useLoad<EvaluationData>("/api/evaluation");
@@ -130,6 +132,7 @@ export function Evaluation({ staff }: { staff: Session }) {
         <div><dt>Provider</dt><dd>{data.provider}</dd></div><div><dt>Labeled responses</dt><dd>{data.total}</dd></div>
         <div><dt>Accuracy</dt><dd>{data.accuracy}%</dd></div><div><dt>Escalation agreement</dt><dd>{data.escalationAgreement}%</dd></div>
         <div><dt>Escalation false positives</dt><dd>{data.escalationFalsePositives}</dd></div>
+        <div><dt>Escalation false negatives</dt><dd>{data.escalationFalseNegatives}</dd></div>
       </dl></Panel>
       <div className="two-columns"><Panel title="Class performance"><Table headers={["Intent", "Precision", "Recall"]}>{data.classes.map(item =>
         <tr key={item.label}><td>{label(item.label)}</td><td>{item.precision}%</td><td>{item.recall}%</td></tr>)}</Table></Panel>
@@ -137,7 +140,9 @@ export function Evaluation({ staff }: { staff: Session }) {
           setClassification(await request<Classification>("/api/evaluation/classify", "POST", { body: value(form, "reply") }))}>
           <Field title="Synthetic reply"><textarea name="reply" required maxLength={2000} placeholder="Could you call me tomorrow?" /></Field></Form>
           {classification && <div className="stack"><Badge value={classification.intent} tone="violet" />
-            <p>{classification.confidence}% confidence · {label(classification.suggestedAction)}</p><p>{classification.explanation}</p></div>}</div></Panel></div>
+            <p>{classification.confidence}% confidence · {label(classification.suggestedAction)}</p><p>{classification.explanation}</p>
+            {classification.explicitDate && <p>Explicit date {classification.explicitDate}</p>}
+            {classification.requiresReview && <p>Staff review required</p>}</div>}</div></Panel></div>
       <Panel title="Confusion matrix" description="Expected class by row and predicted class by column">
         <Table headers={["Expected intent", ...data.labels.map(label)]}>{data.confusion.map((row, index) => <tr key={data.labels[index]}>
           <td><strong>{label(data.labels[index])}</strong></td>{row.map((count, column) => <td key={column}>{count}</td>)}</tr>)}</Table></Panel>

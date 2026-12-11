@@ -18,7 +18,7 @@ public static class Evaluation
         (ReplyIntent.Unrecognized, ["blue triangle", "WED-17XX", "🌻", "My neighbor has a dog", "printer disconnected", "12517", "........", "keyboard test", "Sunshine", "Forwarding from the old number"])
     ];
 
-    public static object Build(IReplyClassifier classifier)
+    public static object Build(BaselineClassifier classifier)
     {
         var cases = Fixtures.SelectMany(group => group.Phrases.Select(text =>
         {
@@ -42,6 +42,7 @@ public static class Evaluation
             provider = BaselineClassifier.Version, total = cases.Length, correct, accuracy = Percentage(correct, cases.Length),
             escalationAgreement = Percentage(cases.Count(item => IsEscalation(item.Expected) == (item.Action == ReviewAction.Escalate)), cases.Length),
             escalationFalsePositives = cases.Count(item => !IsEscalation(item.Expected) && item.Action == ReviewAction.Escalate),
+            escalationFalseNegatives = cases.Count(item => IsEscalation(item.Expected) && item.Action != ReviewAction.Escalate),
             classes, labels, confusion = labels.Select(expected =>
                 labels.Select(actual => cases.Count(item => item.Expected == expected && item.Actual == actual)).ToArray()).ToArray(), cases
         };

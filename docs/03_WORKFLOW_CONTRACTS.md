@@ -51,6 +51,8 @@ Use `400` for invalid bodies or request tokens, `401` for unauthenticated access
 
 The approval dialog loads a draft from `GET /api/cases/{id}/contact-preview` and sends its digest with the contact command. Dispatch rechecks consent and the case's current eligibility and renders the same allowlisted template. A changed draft returns a conflict so staff can refresh and approve the new text. Retries with an existing operation key must match the recorded channel, simulation outcome, and preview if supplied.
 
+The baseline classifier handles administrative replies and routes uncertain, unsupported, or multi-intent text to staff. The optional provider contract validates confidence, intent-to-action mappings, and explicitly stated dates. Missing, unavailable, or malformed provider results use the baseline. Conflicting or low-confidence suggestions require staff review. The benchmark measures the baseline independently of optional providers.
+
 ## Assumptions to verify
 
 - Verify tenant scope and migration integrity with two synthetic clinics and two organizations during the platform and identity work.

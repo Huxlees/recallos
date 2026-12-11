@@ -29,7 +29,7 @@ public static class IntegrationEndpoints
         });
         api.MapPost("/imports/{kind}", Import);
         api.MapGet("/exports/{kind}", Export);
-        api.MapGet("/evaluation", (HttpContext context, IReplyClassifier classifier) =>
+        api.MapGet("/evaluation", (HttpContext context, BaselineClassifier classifier) =>
         {
             StaffSession.From(context).Coordinate();
             return Evaluation.Build(classifier);

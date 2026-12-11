@@ -84,7 +84,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IReplyClassifier, BaselineClassifier>();
+builder.Services.AddSingleton<BaselineClassifier>();
+builder.Services.AddSingleton<IReplyClassifier, ValidatedReplyClassifier>();
 builder.Services.AddSingleton<ICommunicationAdapter, LocalCommunicationAdapter>();
 builder.Services.AddSingleton<WorkerStatus>();
 builder.Services.AddScoped<RecoveryService>();
