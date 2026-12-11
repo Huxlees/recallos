@@ -24,3 +24,5 @@ Treat each numbered roadmap prompt (00–27) as a Git checkpoint. At the last pr
 - Use the verified workspace-local .NET 10.0.404 SDK at `.tooling/dotnet` on this host. Default PATH resolves to .NET 9. Network access in the ordinary sandbox failed. Use the local package caches after the explicitly scoped restore succeeds.
 - The authorized public challenge destination is `origin/main` in [Huxlees/recallos](https://github.com/Huxlees/recallos).
 - Keep package-audit failures actionable. Read the affected and patched ranges, update the direct or transitive dependency that introduces the package, regenerate locks, and verify the selected native and ASP.NET runtimes as well as NuGet references.
+- Start the synthetic test server with a writable workspace database and ephemeral signing keys. Supply a persistent key directory only when the environment is set up to protect it.
+- Reuse a fresh migrated SQLite fixture for browser verification. Prefer exact accessibility roles and names for browser selectors. Verify a release ZIP with its extracted application, runtime, static assets, and evidence before delivery.

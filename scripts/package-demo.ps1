@@ -1,0 +1,53 @@
+param([switch] $SkipWebBuild, [switch] $BundleWindowsRuntime)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$toolDirectory = Join-Path $root '.tooling'
+$sdk = Join-Path $toolDirectory 'dotnet/dotnet.exe'
+$dotnetCommand = if (Test-Path -LiteralPath $sdk) { $sdk } else { (Get-Command dotnet).Source }
+$env:DOTNET_CLI_HOME = Join-Path $toolDirectory 'cli'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+$localNuget = Join-Path $toolDirectory 'packages'
+if (Test-Path -LiteralPath $localNuget) { $env:NUGET_PACKAGES = $localNuget }
+$npmCommand = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
+
+if (-not $SkipWebBuild) {
+    Push-Location (Join-Path $root 'web')
+    try {
+        & $npmCommand run build
+        if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+    } finally { Pop-Location }
+}
+
+$delivery = Join-Path $root '.run/delivery'
+$stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
+$bundle = Join-Path $delivery "RecallOS-$stamp"
+$app = Join-Path $bundle 'app'
+$null = New-Item -ItemType Directory -Path $bundle -Force
+& $dotnetCommand publish (Join-Path $root 'src/RecallOS.Api/RecallOS.Api.csproj') -c Release --no-restore -p:UseAppHost=false -p:DebugType=None -p:DebugSymbols=false -o $app
+if ($LASTEXITCODE -ne 0) { throw 'API publish failed.' }
+$webRoot = Join-Path $app 'wwwroot'
+$null = New-Item -ItemType Directory -Path $webRoot -Force
+Copy-Item -Path (Join-Path $root 'web/dist/*') -Destination $webRoot -Recurse
+Copy-Item -LiteralPath (Join-Path $root 'scripts/start-bundle.ps1') -Destination (Join-Path $bundle 'Start-RecallOS.ps1')
+Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $bundle
+Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination (Join-Path $bundle 'docs') -Recurse
+Copy-Item -LiteralPath (Join-Path $root 'evidence') -Destination (Join-Path $bundle 'evidence') -Recurse
+if ($BundleWindowsRuntime) {
+    $runtimeSource = Join-Path $toolDirectory 'dotnet'
+    $runtime = Join-Path $bundle 'runtime'
+    $null = New-Item -ItemType Directory -Path $runtime -Force
+    foreach ($name in @('dotnet.exe', 'LICENSE.txt', 'ThirdPartyNotices.txt')) {
+        Copy-Item -LiteralPath (Join-Path $runtimeSource $name) -Destination $runtime
+    }
+    foreach ($part in @('host/fxr/10.0.16', 'shared/Microsoft.NETCore.App/10.0.16', 'shared/Microsoft.AspNetCore.App/10.0.16')) {
+        $destination = Join-Path $runtime $part
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force
+        Copy-Item -LiteralPath (Join-Path $runtimeSource $part) -Destination $destination -Recurse
+    }
+}
+
+$zip = "$bundle.zip"
+Compress-Archive -LiteralPath $bundle -DestinationPath $zip
+Get-FileHash -LiteralPath $zip -Algorithm SHA256 | Select-Object Path,Hash

@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Restore and test API
+        run: |
+          dotnet restore tests/RecallOS.Tests/RecallOS.Tests.csproj --locked-mode
+          dotnet test tests/RecallOS.Tests/RecallOS.Tests.csproj --no-restore
+      - name: Restore and test frontend
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Run browser tests against fresh SQLite
+        shell: pwsh
+        run: ./scripts/test-browser.ps1 -SkipBuild
+      - name: Build demo container
+        run: docker compose build

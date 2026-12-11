@@ -1,0 +1,10 @@
+.git
+.tooling
+.run
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/*.db

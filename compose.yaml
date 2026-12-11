@@ -1,0 +1,20 @@
+services:
+  recallos:
+    build: .
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      RecallOS__DemoMode: "true"
+      RecallOS__EnableWorker: "true"
+      RecallOS__KeyDirectory: /data/keys
+      ConnectionStrings__RecallOS: "Data Source=/data/recallos.db;Default Timeout=10"
+    volumes:
+      - recallos-data:/data
+    healthcheck:
+      test: ["CMD", "dotnet", "RecallOS.Api.dll", "--health-probe", "http://127.0.0.1:8080/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+volumes:
+  recallos-data:
