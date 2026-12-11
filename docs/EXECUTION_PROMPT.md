@@ -27,3 +27,4 @@ Treat each numbered roadmap prompt (00–27) as a Git checkpoint. At the last pr
 - Start the synthetic test server with a writable workspace database and ephemeral signing keys. Supply a persistent key directory only when the environment is set up to protect it.
 - Reuse a fresh migrated SQLite fixture for browser verification. Prefer exact accessibility roles and names for browser selectors. Verify a release ZIP with its extracted application, runtime, static assets, and evidence before delivery.
 - Verify concurrency on both database providers. EF can wrap PostgreSQL serialization failures, so classify the base database exception after the transaction is disposed and rerun against a fresh disposable fixture.
+- Keep normal login throttling in place as the browser suite grows. The disposable synthetic test host enables a higher bounded login burst for suites that exercise several roles in one minute.

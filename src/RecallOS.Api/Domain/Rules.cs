@@ -36,12 +36,17 @@ public static partial class Rules
 
     public static string RenderTemplate(string body, Patient patient, FollowUp followUp, Clinic clinic)
     {
+        var variables = TemplateVariable();
+        var literal = variables.Replace(body, "");
+        if (literal.Contains("{{", StringComparison.Ordinal) || literal.Contains("}}", StringComparison.Ordinal))
+            throw new DomainError("Template variables must use paired braces, such as {{patient}}.");
+
         var due = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(followUp.DueAt),
             TimeZoneInfo.FindSystemTimeZoneById(clinic.TimeZone));
-        return TemplateVariable().Replace(body, match => match.Groups[1].Value switch
+        return variables.Replace(body, match => match.Groups[1].Value switch
         {
-            "patient" => patient.Name,
-            "clinic" => clinic.Name,
+            "patient" => Text(patient.Name, "Patient name for template", 120),
+            "clinic" => Text(clinic.Name, "Clinic name for template", 150),
             "due_date" => due.ToString("d MMM yyyy", CultureInfo.InvariantCulture),
             var name => throw new DomainError($"Unknown template variable '{name}'.")
         });
@@ -50,6 +55,6 @@ public static partial class Rules
     [GeneratedRegex(@"^\+[1-9][0-9]{7,14}$")]
     private static partial Regex PhonePattern();
 
-    [GeneratedRegex(@"\{\{\s*([^{}]+?)\s*\}\}")]
+    [GeneratedRegex(@"(?<!\{)\{\{\s*([^{}]+?)\s*\}\}(?!\})")]
     private static partial Regex TemplateVariable();
 }

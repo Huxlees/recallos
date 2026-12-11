@@ -151,6 +151,11 @@ public static class CaseEndpoints
             await db.SaveChangesAsync(token);
             return note;
         });
+        api.MapGet("/cases/{id:guid}/contact-preview", (Guid id, HttpContext context, RecoveryService recovery, CancellationToken token) =>
+        {
+            StaffSession.From(context).Coordinate();
+            return recovery.PreviewContactAsync(id, token);
+        });
         api.MapPost("/cases/{id:guid}/contact", async (Guid id, ContactForm form, HttpContext context, RecoveryService recovery, CancellationToken token) =>
         {
             var actor = StaffSession.From(context);

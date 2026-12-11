@@ -70,13 +70,14 @@ export function Select({ id, name, values, initial, blank, required }: {
   </select>;
 }
 
-export function Form({ children, submit, caption, onSubmit }: {
-  children: ReactNode; submit: string; caption?: ReactNode; onSubmit: (values: FormData) => Promise<void>;
+export function Form({ children, submit, caption, disabled, onSubmit }: {
+  children: ReactNode; submit: string; caption?: ReactNode; disabled?: boolean; onSubmit: (values: FormData) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || disabled) return;
     const values = new FormData(event.currentTarget);
     setError("");
     setBusy(true);
@@ -86,7 +87,7 @@ export function Form({ children, submit, caption, onSubmit }: {
   }
   return <form onSubmit={send} className="form">
     {children}{error && <ErrorBox error={error} />}
-    <div className="form-actions"><Button type="submit" kind="primary" disabled={busy}>{busy ? "Working…" : submit}</Button>{caption}</div>
+    <div className="form-actions"><Button type="submit" kind="primary" disabled={busy || disabled}>{busy ? "Working…" : submit}</Button>{caption}</div>
   </form>;
 }
 

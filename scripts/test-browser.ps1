@@ -37,6 +37,7 @@ if (-not $SkipBuild) {
 
 $env:ASPNETCORE_WEBROOT = Join-Path $web 'dist'
 $env:RecallOS__DemoMode = 'true'
+$env:RecallOS__BrowserTestMode = 'true'
 $env:RecallOS__EnableWorker = 'false'
 $env:RecallOS__KeyDirectory = Join-Path $runDirectory 'keys'
 if ($UsePostgres) {

@@ -198,11 +198,16 @@ export function CaseDetails({ staff, id }: { staff: Session; id: string }) {
 
 function ContactForm({ item, close, demo }: { item: CaseDetailsData["followUp"]; close: () => void; demo: boolean }) {
   const [operationKey] = useState(() => crypto.randomUUID());
-  return <Form submit="Record simulated attempt" onSubmit={async data => {
-    await request(`/api/cases/${item.id}/contact`, "POST", { operationKey, channel: item.patient.preferredChannel, simulateFailure: flag(data, "failed") });
+  const preview = useLoad<{ body: string; channel: string; digest: string }>(`/api/cases/${item.id}/contact-preview`);
+  return <Form submit="Record simulated attempt" disabled={!preview.data} onSubmit={async data => {
+    if (!preview.data) return;
+    await request(`/api/cases/${item.id}/contact`, "POST", { operationKey, channel: preview.data.channel,
+      simulateFailure: flag(data, "failed"), previewDigest: preview.data.digest });
     close();
   }}>
     <p>Patient preference is {label(item.patient.preferredChannel)}. RecallOS records the attempt through the local simulator.</p>
+    <Load result={preview}>{message => <blockquote>{message.body}</blockquote>}</Load>
+    {preview.data && <Button onClick={preview.reload}>Refresh preview</Button>}
     {demo && <label className="checkbox"><input type="checkbox" name="failed" /> Simulate unsuccessful delivery</label>}
   </Form>;
 }

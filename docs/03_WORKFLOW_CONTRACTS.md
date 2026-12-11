@@ -49,6 +49,8 @@ The demo uses the `/api` base and publishes a machine-readable OpenAPI contract.
 
 Use `400` for invalid bodies or request tokens, `401` for unauthenticated access, `403` for disallowed operations, `404` for inaccessible record IDs, and `409` for a stale write or state conflict. Include a request identifier for correlation. Keep error content scoped to the caller and avoid free-text patient content in server diagnostics.
 
+The approval dialog loads a draft from `GET /api/cases/{id}/contact-preview` and sends its digest with the contact command. Dispatch rechecks consent and the case's current eligibility and renders the same allowlisted template. A changed draft returns a conflict so staff can refresh and approve the new text. Retries with an existing operation key must match the recorded channel, simulation outcome, and preview if supplied.
+
 ## Assumptions to verify
 
 - Verify tenant scope and migration integrity with two synthetic clinics and two organizations during the platform and identity work.

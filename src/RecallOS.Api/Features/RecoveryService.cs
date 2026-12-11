@@ -1,4 +1,6 @@
 using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RecallOS.Api.Data;
@@ -93,24 +95,42 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         var saved = await db.Attempts.AsNoTracking().SingleOrDefaultAsync(item => item.OperationKey == key, token);
         if (saved is not null)
         {
-            if (saved.CaseId != id || saved.Channel != form.Channel)
+            if (saved.CaseId != id || saved.Channel != form.Channel ||
+                (saved.Delivery == DeliveryStatus.SimulatedFailed) != form.SimulateFailure ||
+                !MatchesPreview(saved.Body, form.PreviewDigest))
                 throw new DomainError("The operation key belongs to another request.", 409);
             return saved;
         }
 
         var followUp = await FindCase(id, token);
+        var clinic = await CheckDispatchAsync(followUp, form.Channel, token);
+        var attempt = await PrepareAttempt(followUp, clinic, form.Channel, key, form.SimulateFailure,
+            actor.Name, actor.CorrelationId, token, form.PreviewDigest);
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return attempt;
+    }
+
+    public async Task<ContactPreview> PreviewContactAsync(Guid id, CancellationToken token)
+    {
+        var followUp = await FindCase(id, token);
+        var channel = followUp.Patient.PreferredChannel;
+        var clinic = await CheckDispatchAsync(followUp, channel, token);
+        var body = await RenderContactAsync(followUp, clinic, channel, token);
+        return new(body, channel, ContactDigest(body));
+    }
+
+    private async Task<Clinic> CheckDispatchAsync(FollowUp followUp, Channel channel, CancellationToken token)
+    {
         if (followUp.State != CaseState.ReadyForContact || followUp.Paused)
             throw new DomainError("An active case awaiting contact approval is required.", 409);
         if (followUp.AttemptCount >= followUp.Policy.MaxAttempts)
             throw new DomainError("The policy's attempt limit has been reached.", 409);
 
-        var clinic = await db.Clinics.SingleAsync(item => item.Id == actor.ClinicId, token);
-        if (!Eligible(followUp, clinic, form.Channel))
+        var clinic = await db.Clinics.SingleAsync(item => item.Id == followUp.ClinicId, token);
+        if (!Eligible(followUp, clinic, channel))
             throw new DomainError("Clinic settings, consent, contact preference, or contact details prevent this attempt.", 409);
-        var attempt = await PrepareAttempt(followUp, clinic, form.Channel, key, form.SimulateFailure, actor.Name, actor.CorrelationId, token);
-        await db.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
-        return attempt;
+        return clinic;
     }
 
     public async Task<(PatientReply Reply, bool Replayed)> ReceiveAsync(ReplyForm form, StaffSession actor, CancellationToken token)
@@ -315,13 +335,25 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         clinic.OutreachEnabled && followUp.Patient.Consent && channel == followUp.Patient.PreferredChannel &&
         Rules.ContactValid(followUp.Patient, channel);
 
-    private async Task<ContactAttempt> PrepareAttempt(FollowUp followUp, Clinic clinic, Channel channel, string key,
-        bool simulateFailure, string actor, string correlation, CancellationToken token)
+    private async Task<string> RenderContactAsync(FollowUp followUp, Clinic clinic, Channel channel, CancellationToken token)
     {
-        var template = await db.Templates.OrderBy(item => item.Name)
+        var template = await db.Templates.OrderBy(item => item.Name).ThenBy(item => item.Id)
             .FirstOrDefaultAsync(item => item.ClinicId == followUp.ClinicId && item.Channel == channel, token)
             ?? throw new DomainError("Configure a template for the patient's preferred channel.", 409);
-        var body = Rules.RenderTemplate(template.Body, followUp.Patient, followUp, clinic);
+        return Rules.RenderTemplate(template.Body, followUp.Patient, followUp, clinic);
+    }
+
+    private static string ContactDigest(string body) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+
+    private static bool MatchesPreview(string body, string? digest) =>
+        digest is null || string.Equals(ContactDigest(body), digest, StringComparison.Ordinal);
+
+    private async Task<ContactAttempt> PrepareAttempt(FollowUp followUp, Clinic clinic, Channel channel, string key,
+        bool simulateFailure, string actor, string correlation, CancellationToken token, string? previewDigest = null)
+    {
+        var body = await RenderContactAsync(followUp, clinic, channel, token);
+        if (!MatchesPreview(body, previewDigest))
+            throw new DomainError("The message changed after preview. Refresh the draft before approving.", 409);
         var delivery = adapter.Record(new(channel, key, body, simulateFailure));
         var attempt = new ContactAttempt
         {
@@ -342,7 +374,8 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
     }
 }
 
-public sealed record ContactForm(string OperationKey, Channel Channel, bool SimulateFailure);
+public sealed record ContactForm(string OperationKey, Channel Channel, bool SimulateFailure, string? PreviewDigest = null);
+public sealed record ContactPreview(string Body, Channel Channel, string Digest);
 public sealed record ReplyForm(Guid? CaseId, string? PatientExternalId, string EventId, string Body);
 public sealed record ReviewForm(ReplyIntent Intent, ReviewAction Action, string Note);
 public sealed record ScheduleForm(string StaffId, AppointmentKind Kind, DateTimeOffset StartsAt, DateTimeOffset EndsAt, Guid? AppointmentId);

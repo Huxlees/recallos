@@ -27,6 +27,7 @@ if (args is ["--health-probe", var healthUrl])
 var builder = WebApplication.CreateBuilder(args);
 var demoMode = builder.Configuration.GetValue<bool>("RecallOS:DemoMode");
 var workerEnabled = builder.Configuration.GetValue("RecallOS:EnableWorker", true);
+var loginBurst = demoMode && builder.Configuration.GetValue<bool>("RecallOS:BrowserTestMode") ? 120 : 30;
 var connection = builder.Configuration.GetConnectionString("RecallOS")
     ?? throw new InvalidOperationException("Configure the RecallOS database connection.");
 var postgres = builder.Configuration["RecallOS:DatabaseProvider"] == "Postgres";
@@ -92,7 +93,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("login", request => RateLimitPartition.GetFixedWindowLimiter(
         request.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = loginBurst, Window = TimeSpan.FromMinutes(1) }));
 });
 if (workerEnabled)
     builder.Services.AddHostedService<RecoveryWorker>();
