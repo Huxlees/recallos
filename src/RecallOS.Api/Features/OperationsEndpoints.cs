@@ -149,7 +149,8 @@ public static class OperationsEndpoints
                 .Select(item => new { item.Id, item.CaseId, item.Number, item.Channel, item.Delivery, item.ApprovedBy, item.CreatedAt }), page, token);
         });
 
-        api.MapGet("/tasks", async (bool? escalated, bool? open, int? page, HttpContext context, RecallDb db, CancellationToken token) =>
+        api.MapGet("/tasks", async (bool? escalated, bool? open, bool? overdue, int? page, HttpContext context,
+            RecallDb db, TimeProvider clock, CancellationToken token) =>
         {
             StaffSession.From(context).Coordinate();
             var query = db.Tasks.AsNoTracking().AsQueryable();
@@ -157,6 +158,11 @@ public static class OperationsEndpoints
                 query = query.Where(item => item.Escalated == escalated);
             if (open == true)
                 query = query.Where(item => item.ResolvedAt == null);
+            if (overdue == true)
+            {
+                var now = Rules.Now(clock);
+                query = query.Where(item => item.ResolvedAt == null && item.DueAt < now);
+            }
             return await CaseEndpoints.Page(query.OrderBy(item => item.ResolvedAt != null).ThenByDescending(item => item.Priority)
                 .ThenBy(item => item.DueAt).ThenBy(item => item.Id), page, token);
         });
@@ -315,6 +321,11 @@ public static class OperationsEndpoints
             task.Resolution = Rules.Text(form.Resolution, "Resolution", 400);
             task.ResolvedAt = Rules.Now(clock);
         }
+        if (!string.IsNullOrWhiteSpace(form.Note))
+        {
+            var note = Rules.Text(form.Note, "Task note", 400);
+            recovery.Audit(actor.ClinicId, task.CaseId, actor.Name, actor.CorrelationId, "Task note added", task.Id.ToString(), note);
+        }
         recovery.Audit(actor.ClinicId, task.CaseId, actor.Name, actor.CorrelationId, task.ResolvedAt is null ? "Task updated" : "Task resolved",
             task.Id.ToString(), "Staff task was updated.");
         await db.SaveChangesAsync(token);
@@ -432,5 +443,5 @@ public sealed record TemplateForm(string Name, string Body);
 public sealed record TemplatePreviewForm(Guid? CaseId, string? Body);
 public sealed record PolicyForm(string Name, bool RequireApproval, bool EscalateOnFailure, int LeadMinutes, int RetryMinutes, int MaxAttempts);
 public sealed record ClinicForm(string Name, string TimeZone, bool OutreachEnabled);
-public sealed record TaskForm(string? StaffId, string? Resolution);
+public sealed record TaskForm(string? StaffId, string? Resolution, string? Note = null);
 public sealed record AppointmentStatusForm(AppointmentStatus Status, string Reason);

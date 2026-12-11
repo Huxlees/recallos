@@ -110,21 +110,31 @@ export function Communications({ staff }: { staff: Session }) {
 export function Tasks({ staff, escalated }: { staff: Session; escalated?: boolean }) {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(true);
+  const [overdue, setOverdue] = useState(false);
   const [task, setTask] = useState<Task | null>(null);
-  const tasks = useLoad<Page<Task>>(searchPath("/api/tasks", { page, escalated, open }));
+  const tasks = useLoad<Page<Task>>(searchPath("/api/tasks", { page, escalated, open, overdue }));
   const team = useLoad<Staff[]>("/api/staff");
+  const now = Date.now();
   return <><Heading title={escalated ? "Escalation center" : "Staff tasks"}
     description={escalated ? "Review cases that require staff intervention." : "Assign and resolve operational work."} />
-    <Panel><div className="filters"><label className="checkbox"><input type="checkbox" checked={open} onChange={event => { setOpen(event.target.checked); setPage(1); }} /> Open only</label></div>
+    <Panel><div className="filters">
+      <label className="checkbox"><input type="checkbox" checked={open} onChange={event => { setOpen(event.target.checked); setPage(1); }} /> Open only</label>
+      <label className="checkbox"><input type="checkbox" checked={overdue} onChange={event => { setOverdue(event.target.checked); setPage(1); }} /> Overdue only</label>
+    </div>
       <Load result={tasks}>{data => <>{data.items.length ? <Table headers={["Task", "Priority", "Owner", "Due time", "Status"]}>{data.items.map(item => <tr key={item.id}>
         <td><a href={`#/cases/${item.caseId}`} className="record-title">{item.title}</a><small>{item.reason}</small></td><td><Badge value={item.priority} /></td>
         <td>{team.data?.find(member => member.id === item.assigneeId)?.displayName ?? "Unassigned"}</td><td>{date(item.dueAt, staff.timeZone, true)}</td>
-        <td>{item.resolvedAt ? <Badge value="Resolved" tone="green" /> : staff.canCoordinate ? <Button onClick={() => setTask(item)}>Manage</Button> : <Badge value="Open" />}</td>
+        <td>{item.resolvedAt ? <><Badge value="Resolved" tone="green" />{item.resolution && <small>{item.resolution}</small>}</>
+          : <><Badge value={item.dueAt < now ? "Overdue" : "Open"} tone={item.dueAt < now ? "red" : "slate"} />
+            {staff.canCoordinate && <Button onClick={() => setTask(item)}>Manage</Button>}</>}</td>
       </tr>)}</Table> : <Empty text="No tasks match your filters." />}<Pagination result={data} onPage={setPage} /></>}</Load></Panel>
     {task && <Modal title="Manage task" onClose={() => setTask(null)}><Form submit="Save task" onSubmit={async form => {
-      await request(`/api/tasks/${task.id}`, "PUT", { staffId: value(form, "staff") || null, resolution: value(form, "resolution") || null });
+      await request(`/api/tasks/${task.id}`, "PUT", { staffId: value(form, "staff") || null,
+        resolution: value(form, "resolution") || null, note: value(form, "note") || null });
       setTask(null); tasks.reload();
-    }}><StaffSelect staff={team.data ?? []} initial={task.assigneeId ?? ""} /><Field title="Resolution (optional)"><textarea name="resolution" maxLength={400} /></Field></Form></Modal>}
+    }}><StaffSelect staff={team.data ?? []} initial={task.assigneeId ?? ""} />
+      <Field title="Task note (optional)"><textarea name="note" maxLength={400} /></Field>
+      <Field title="Resolution (optional)"><textarea name="resolution" maxLength={400} /></Field></Form></Modal>}
   </>;
 }
 
