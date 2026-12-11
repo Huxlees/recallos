@@ -175,6 +175,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
 
     public async Task<PatientReply> ReviewAsync(Guid id, ReviewForm form, StaffSession actor, CancellationToken token)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         var reply = await db.Replies.SingleOrDefaultAsync(item => item.Id == id, token) ??
             throw new DomainError("Reply was not found.", 404);
         if (reply.ReviewedAt is not null)
@@ -217,7 +218,15 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         }
         Audit(actor.ClinicId, followUp?.Id, actor.Name, actor.CorrelationId, "Reply reviewed", reply.Id.ToString(),
             $"{form.Intent} · {form.Action}");
-        await db.SaveChangesAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }
+        catch (Exception error) when (IsConcurrentWrite(error))
+        {
+            throw new DomainError("Another staff action changed this reply. Refresh the inbox before reviewing it.", 409);
+        }
         return reply;
     }
 
