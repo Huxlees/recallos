@@ -18,6 +18,8 @@ The local demo uses one ASP.NET Core API and worker with SQLite persistence. The
 
 Pause is a separate flag on active cases. It suppresses automatic and manual dispatch until an authorized resume clears it, and retains the case state and pinned policy. Every accepted state change records the previous state, next state, actor, reason, UTC time, and correlation identifier. The recovery tests cover races between authorization, pause or cancellation, opt-out, and execution.
 
+The shared transition guard rejects attempts to restart terminal cases. Only pending, contact-ready, and waiting-for-response cases can return to automatic contact states. Cases awaiting review, scheduled cases, and escalations require an authorized staff decision or another linked reply. Recovery workers recheck eligibility inside the transaction after selecting the due item. A stale write or PostgreSQL serialization conflict leaves the losing worker eligible to retry from persisted state on its next pass.
+
 ## Data boundaries and integrity
 
 | Records | Contract |

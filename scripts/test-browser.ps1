@@ -1,7 +1,8 @@
 param(
     [ValidateRange(1024, 65535)]
     [int] $Port = 5081,
-    [switch] $SkipBuild
+    [switch] $SkipBuild,
+    [switch] $UsePostgres
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,10 +38,16 @@ if (-not $SkipBuild) {
 $env:ASPNETCORE_WEBROOT = Join-Path $web 'dist'
 $env:RecallOS__DemoMode = 'true'
 $env:RecallOS__EnableWorker = 'false'
-$env:RecallOS__DatabaseProvider = 'Sqlite'
 $env:RecallOS__KeyDirectory = Join-Path $runDirectory 'keys'
-$database = Join-Path $runDirectory 'synthetic-test.db'
-$env:ConnectionStrings__RecallOS = "Data Source=$database;Default Timeout=10"
+if ($UsePostgres) {
+    if (-not $env:RECALLOS_TEST_POSTGRES) { throw 'Set RECALLOS_TEST_POSTGRES to a disposable PostgreSQL test database.' }
+    $env:RecallOS__DatabaseProvider = 'Postgres'
+    $env:ConnectionStrings__RecallOS = $env:RECALLOS_TEST_POSTGRES
+} else {
+    $env:RecallOS__DatabaseProvider = 'Sqlite'
+    $database = Join-Path $runDirectory 'synthetic-test.db'
+    $env:ConnectionStrings__RecallOS = "Data Source=$database;Default Timeout=10"
+}
 $env:RECALLOS_TEST_URL = "http://127.0.0.1:$Port"
 $entryPoint = Join-Path $api 'bin/Debug/net10.0/RecallOS.Api.dll'
 $serverLog = Join-Path $runDirectory 'server.log'

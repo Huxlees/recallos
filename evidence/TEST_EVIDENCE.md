@@ -18,3 +18,18 @@ Prompt 00 has a documentation-only baseline. Application test suites begin with 
 ## Verification records for implementation
 
 For each check, log requirement IDs, revision, suite or scenario, exact command, environment and fixture, recorded result, and output location. Include the number of passed, failed, and skipped tests and any known defects that affect release claims.
+
+| Date | Check | Measured result |
+| --- | --- | --- |
+| 2026-12-11 | `dotnet test tests/RecallOS.Tests/RecallOS.Tests.csproj --no-restore` | 17 passed. Covered classification, CSV, consent, duplicate attempts, retry continuity, job failures, stale writes, tenant queries, scheduling conflicts, and recovery metrics. |
+| 2026-12-11 | `npm --prefix web test` | 3 passed on Vitest 4.1.12. |
+| 2026-12-11 | `pwsh -File scripts/test-browser.ps1` | 7 passed on fresh migrated SQLite in 11.7 seconds. Covered verified closure and patient timeline, staff and clinic scope, session revocation, event replay and matching, OpenAPI and CSV, mobile navigation, alerts, and reset. |
+| 2026-12-11 | `npm --prefix web audit` and audited NuGet restore | npm reported zero advisories after updating Vite and Vitest. NuGet restore succeeded with warnings treated as errors. |
+| 2026-12-11 | Evaluation Lab fixture | 90 of 100 labels matched. Escalation agreement was 93% with 7 escalation false positives. The classifier sends all results to human review. [Raw results](demo/classifier-results.json) |
+| 2026-12-11 | `docker compose config --quiet` and Docker startup probe | Compose configuration parsed. Docker Desktop failed to start in the default sandbox. Auto-review rejected the scoped retry because its usage limit was reached, before the Docker command ran. No container execution result was recorded. |
+| 2026-12-11 | Local Docker retry and `docker compose -p recallos-verify up --build --wait` | Docker Engine 29.4.3 started. The image built and the local container became healthy. Readiness reported database connectivity and a healthy recovery worker. |
+| 2026-12-11 | `pwsh -File scripts/test-browser.ps1 -Port 5081` on the workspace after Prompt 06 | 12 Playwright tests passed on fresh SQLite in 24.7 seconds. The worktree suite included stable pagination, all five follow-up categories, clinic-scoped duplicate IDs, and stale edits. |
+| 2026-12-11 | `dotnet test tests/RecallOS.Tests/RecallOS.Tests.csproj --no-restore` on the recovery worktree | 27 xUnit checks passed in four seconds. The suite covers all eight source-state rows and competing workers against a migrated SQLite file, including the pinned policy, persisted retry time, and no dispatch of paused or future cases. |
+| 2026-12-11 | First dual-provider recovery race and browser suite | SQLite passed all 13 checks. PostgreSQL's concurrency check exposed EF's nested wrapper around SQLSTATE 40001. The worker now recognizes the base provider exception. Rerun uses a new disposable database. |
+| 2026-12-11 | Rerun the branch-level browser checks against a new PostgreSQL 17 fixture and inspect its Playwright result | The result passed. The server saw serialization conflicts under load, and the recovery test confirmed one durable attempt and its pinned policy. |
+| 2026-12-11 | Restore, build, and run the isolated Prompt 07 candidate | Locked .NET restore and offline npm install succeeded. 25 xUnit and 13 Playwright tests passed in the candidate, including the eight transition rows and a file-backed restart test. Docker's named pipe was unavailable for the isolated PostgreSQL rerun. |

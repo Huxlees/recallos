@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using RecallOS.Api.Data;
 using RecallOS.Api.Domain;
 
@@ -10,8 +11,9 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
     private long Now => Rules.Now(clock);
 
     public async Task<FollowUp> FindCase(Guid id, CancellationToken token) =>
-        await db.FollowUps.Include(item => item.Patient).Include(item => item.Policy)
-            .SingleOrDefaultAsync(item => item.Id == id, token) ?? throw new DomainError("Follow-up was not found.", 404);
+        await CasesWithPolicy().SingleOrDefaultAsync(item => item.Id == id, token) ?? throw new DomainError("Follow-up was not found.", 404);
+
+    private IQueryable<FollowUp> CasesWithPolicy() => db.FollowUps.Include(item => item.Patient).Include(item => item.Policy);
 
     public async Task<int> RunDueAsync(Guid? clinicId, int limit, CancellationToken token)
     {
@@ -19,61 +21,70 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         var cases = await db.FollowUps.AsNoTracking()
             .Where(item => (clinicId == null || item.ClinicId == clinicId) && !item.Paused && item.NextActionAt <= now &&
                 (item.State == CaseState.Pending || item.State == CaseState.AwaitingResponse))
-            .OrderBy(item => item.NextActionAt).Select(item => item.Id).Take(limit).ToListAsync(token);
+            .OrderBy(item => item.NextActionAt).ThenBy(item => item.Id).Select(item => item.Id).Take(limit).ToListAsync(token);
         var processed = 0;
         foreach (var id in cases)
         {
             db.ChangeTracker.Clear();
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-            var followUp = await FindCase(id, token);
-            if (followUp.Paused || followUp.NextActionAt is null || followUp.NextActionAt > now ||
-                followUp.State is not (CaseState.Pending or CaseState.AwaitingResponse))
-                continue;
-
-            var clinic = await db.Clinics.SingleAsync(item => item.Id == followUp.ClinicId, token);
-            var correlation = $"recovery-{followUp.Id:N}-{followUp.Version}";
-            if (followUp.DueAt < now)
-                await Alert(followUp.ClinicId, id, "Overdue", id.ToString(), "Follow-up is overdue", token);
             try
             {
-                if (!Eligible(followUp, clinic, followUp.Patient.PreferredChannel))
-                    Escalate(followUp, "Consent, contact details, or clinic messaging settings require review.", "Recovery engine", correlation);
-                else if (followUp.AttemptCount >= followUp.Policy.MaxAttempts)
-                    Escalate(followUp, "The policy's contact attempts were exhausted.", "Recovery engine", correlation);
-                else if (followUp.Policy.RequireApproval)
-                    Move(followUp, CaseState.ReadyForContact, null, "Contact approval requested", "Recovery engine", correlation, "The policy requires staff approval.");
-                else
-                    await PrepareAttempt(followUp, clinic, followUp.Patient.PreferredChannel,
-                        $"worker-{followUp.Id:N}-{followUp.AttemptCount + 1}", false, "Recovery engine", correlation, token);
-                followUp.RecoveryFailures = 0;
-            }
-            catch (DomainError)
-            {
-                followUp.RecoveryFailures++;
-                const string reason = "Recovery configuration prevented the action. Check the case policy and message template.";
-                Audit(followUp.ClinicId, id, "Recovery engine", correlation, "Recovery action failed", id.ToString(), reason);
-                await Alert(followUp.ClinicId, id, "Recovery failure", id.ToString(), reason, token);
-                if (followUp.RecoveryFailures >= 3)
-                    Escalate(followUp, reason, "Recovery engine", correlation);
-                else
-                    Move(followUp, CaseState.Pending, now + Rules.Minutes(followUp.RecoveryFailures * 2),
-                        "Recovery retry queued", "Recovery engine", correlation, reason);
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+                var followUp = await CasesWithPolicy().SingleOrDefaultAsync(item => item.Id == id, token);
+                if (followUp is null || followUp.Paused || followUp.NextActionAt is null || followUp.NextActionAt > now ||
+                    followUp.State is not (CaseState.Pending or CaseState.AwaitingResponse))
+                    continue;
 
-            try
-            {
+                await ProcessDueAsync(followUp, now, token);
                 await db.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);
                 processed++;
             }
-            catch (DbUpdateConcurrencyException)
+            catch (Exception error) when (IsConcurrentWrite(error))
             {
-                // The winning transaction persisted the case transition and attempt together.
+                // The next scan rereads due work after the competing transaction has settled.
                 db.ChangeTracker.Clear();
             }
         }
         return processed;
     }
+
+    private async Task ProcessDueAsync(FollowUp followUp, long now, CancellationToken token)
+    {
+        var clinic = await db.Clinics.SingleAsync(item => item.Id == followUp.ClinicId, token);
+        var correlation = $"recovery-{followUp.Id:N}-{followUp.Version}";
+        var channel = followUp.Patient.PreferredChannel;
+        const string actor = "Recovery engine";
+        if (followUp.DueAt < now)
+            await Alert(followUp.ClinicId, followUp.Id, "Overdue", followUp.Id.ToString(), "Follow-up is overdue", token);
+        try
+        {
+            if (!Eligible(followUp, clinic, channel))
+                Escalate(followUp, "Consent, contact details, or clinic messaging settings require review.", actor, correlation);
+            else if (followUp.AttemptCount >= followUp.Policy.MaxAttempts)
+                Escalate(followUp, "The policy's contact attempts were exhausted.", actor, correlation);
+            else if (followUp.Policy.RequireApproval)
+                Move(followUp, CaseState.ReadyForContact, null, "Contact approval requested", actor, correlation, "The policy requires staff approval.");
+            else
+                await PrepareAttempt(followUp, clinic, channel, $"worker-{followUp.Id:N}-{followUp.AttemptCount + 1}", false, actor, correlation, token);
+            followUp.RecoveryFailures = 0;
+        }
+        catch (DomainError)
+        {
+            followUp.RecoveryFailures++;
+            const string reason = "Recovery configuration prevented the action. Check the case policy and message template.";
+            Audit(followUp.ClinicId, followUp.Id, actor, correlation, "Recovery action failed", followUp.Id.ToString(), reason);
+            await Alert(followUp.ClinicId, followUp.Id, "Recovery failure", followUp.Id.ToString(), reason, token);
+            if (followUp.RecoveryFailures >= 3)
+                Escalate(followUp, reason, actor, correlation);
+            else
+                Move(followUp, CaseState.Pending, now + Rules.Minutes(followUp.RecoveryFailures * 2), "Recovery retry queued", actor, correlation, reason);
+        }
+    }
+
+    private static bool IsConcurrentWrite(Exception error) =>
+        error is DbUpdateConcurrencyException ||
+        error.GetBaseException() is PostgresException
+        { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected };
 
     public async Task<ContactAttempt> DispatchAsync(Guid id, ContactForm form, StaffSession actor, CancellationToken token)
     {
@@ -252,14 +263,17 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
 
     public void Escalate(FollowUp followUp, string reason, string actor, string correlationId)
     {
-        if (followUp.State != CaseState.Escalated)
-            AddTask(followUp, "Review escalated follow-up", reason, true);
+        var createTask = followUp.State != CaseState.Escalated;
         Move(followUp, CaseState.Escalated, null, "Case escalated", actor, correlationId, reason);
+        if (createTask)
+            AddTask(followUp, "Review escalated follow-up", reason, true);
     }
 
     public void Move(FollowUp followUp, CaseState to, long? next, string action, string actor, string correlation, string reason)
     {
         var previous = followUp.State;
+        if (!CaseTransitions.CanMove(previous, to))
+            throw new DomainError("The requested transition is unavailable in this case state.", 409);
         followUp.State = to;
         followUp.NextActionAt = next;
         SetUpdated(followUp);
@@ -291,7 +305,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
 
     public static void EnsureOpen(FollowUp followUp)
     {
-        if (followUp.State is CaseState.Closed or CaseState.Cancelled)
+        if (CaseTransitions.IsTerminal(followUp.State))
             throw new DomainError("This follow-up is closed.", 409);
     }
 
@@ -308,10 +322,11 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
             .FirstOrDefaultAsync(item => item.ClinicId == followUp.ClinicId && item.Channel == channel, token)
             ?? throw new DomainError("Configure a template for the patient's preferred channel.", 409);
         var body = Rules.RenderTemplate(template.Body, followUp.Patient, followUp, clinic);
+        var delivery = adapter.Record(new(channel, key, body, simulateFailure));
         var attempt = new ContactAttempt
         {
             ClinicId = followUp.ClinicId, CaseId = followUp.Id, Number = ++followUp.AttemptCount, OperationKey = key,
-            Channel = channel, Delivery = adapter.Record(new(channel, key, body, simulateFailure)),
+            Channel = channel, Delivery = delivery,
             Body = body, ApprovedBy = actor, CreatedAt = Now
         };
         db.Attempts.Add(attempt);
