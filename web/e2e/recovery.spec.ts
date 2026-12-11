@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isoLocal } from "../src/api";
@@ -63,6 +64,76 @@ test("staff can verify a case after simulated outreach and a reply", async ({ pa
   await page.getByRole("button", { name: "Verify and close" }).click();
   await expect(page.getByRole("heading", { name: "Verified outcome" })).toBeVisible();
   await expect(page.getByText("Synthetic scheduler record", { exact: false })).toBeVisible();
+  const evidence = process.env.RECALLOS_CAPTURE_DIR;
+  if (evidence) {
+    await mkdir(evidence, { recursive: true });
+    await page.screenshot({ path: join(evidence, "verified-outcome.png"), fullPage: true });
+  }
+  await page.getByRole("link", { name: "Open scheduling" }).click();
+  await expect(page.getByRole("heading", { name: "Staff calendar" })).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("button", { name: "This week" }).click();
+  await expect(page.getByRole("table").getByRole("link", { name: "Callback" })).toBeVisible();
+  await page.goto(caseUrl);
+  await page.getByRole("link", { name: "Browser Sample Patient" }).click();
+  await expect(page.getByRole("heading", { name: "Patient timeline" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Outcome verified" })).toBeVisible();
+  if (evidence) {
+    await page.getByRole("navigation").getByRole("link", { name: "Command center" }).click();
+    await expect(page.getByRole("heading", { name: "Recovery activity" })).toBeVisible();
+    await page.screenshot({ path: join(evidence, "command-center.png"), fullPage: true });
+  }
+});
+
+test("patient and case queue changes survive refresh with consent and transition history", async ({ request }) => {
+  const headers = await signIn(request, admin);
+  const externalId = `QUEUE-${randomUUID()}`;
+  const patient = {
+    externalId, name: "Synthetic Queue Patient", phone: "+12025550100", preferredChannel: "Sms", consent: true,
+  };
+  const invalid = await request.post("/api/patients", { headers, data: { ...patient, phone: "invalid" } });
+  expect(invalid.status()).toBe(400);
+  const created = await request.post("/api/patients", { headers, data: patient });
+  expect(created.ok()).toBe(true);
+  const { id: patientId } = await created.json();
+  const duplicate = await request.post("/api/patients", { headers, data: { ...patient, externalId: externalId.toLowerCase() } });
+  expect(duplicate.status()).toBe(409);
+  expect((await request.put(`/api/patients/${patientId}`, { headers, data: { ...patient, consent: false } })).ok()).toBe(true);
+  const patients = await request.get(`/api/patients?q=${externalId}&page=1`);
+  expect(await patients.json()).toMatchObject({ total: 1, page: 1, items: [{ id: patientId, consent: false }] });
+
+  const { id: administratorId } = await (await request.get("/api/session")).json();
+  const form = {
+    patientId, title: "Synthetic queue fixture", category: "Diagnostic", priority: "High",
+    dueAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), assigneeId: null,
+  };
+  const invalidAssignment = await request.post("/api/cases", { headers, data: { ...form, assigneeId: randomUUID() } });
+  expect(invalidAssignment.status()).toBe(400);
+  const createdCase = await request.post("/api/cases", { headers, data: form });
+  expect(createdCase.ok()).toBe(true);
+  const { id: caseId } = await createdCase.json();
+  const dueSoon = await request.get(`/api/cases?q=${externalId}&dueSoon=true`);
+  expect(await dueSoon.json()).toMatchObject({ total: 1, items: [{ id: caseId, state: "Pending" }] });
+  const overdue = await request.get(`/api/cases?q=${externalId}&overdue=true`);
+  expect(await overdue.json()).toMatchObject({ total: 0 });
+
+  expect((await request.put(`/api/cases/${caseId}`, { headers, data: { ...form, assigneeId: administratorId } })).ok()).toBe(true);
+  for (const action of ["pause", "resume", "cancel"]) {
+    const response = await request.post(`/api/cases/${caseId}/actions/${action}`, { headers, data: { reason: `Synthetic ${action}` } });
+    expect(response.ok()).toBe(true);
+  }
+  const final = await request.get(`/api/cases/${caseId}`);
+  expect(await final.json()).toMatchObject({ followUp: { assigneeId: administratorId, state: "Cancelled", paused: false } });
+  const activeQueue = await request.get(`/api/cases?q=${externalId}&dueSoon=true`);
+  expect(await activeQueue.json()).toMatchObject({ total: 0 });
+  const details = await request.get(`/api/patients/${patientId}`);
+  const { timeline } = await details.json();
+  expect(timeline).toEqual(expect.arrayContaining([
+    expect.objectContaining({ action: "Patient updated", actor: "Maya Rao", reason: "Consent recorded or updated.", at: expect.anything() }),
+    expect.objectContaining({ action: "Case paused", caseId, reason: "Synthetic pause", at: expect.anything() }),
+    expect.objectContaining({ action: "Case resumed", caseId, reason: "Synthetic resume", at: expect.anything() }),
+    expect.objectContaining({ action: "Case cancelled", caseId, reason: "Synthetic cancel", at: expect.anything() }),
+  ]));
 });
 
 test("API scopes patients by clinic and enforces staff permissions", async ({ playwright, baseURL }) => {

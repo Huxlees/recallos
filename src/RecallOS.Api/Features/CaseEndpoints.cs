@@ -27,14 +27,19 @@ public static class CaseEndpoints
                 ?? throw new DomainError("Patient was not found.", 404);
             var cases = await db.FollowUps.AsNoTracking().Where(item => item.PatientId == id).OrderByDescending(item => item.CreatedAt)
                 .Select(item => new { item.Id, item.Title, item.DueAt, item.State, item.Priority }).ToListAsync(token);
-            return new { patient, cases };
+            var caseIds = db.FollowUps.AsNoTracking().Where(item => item.PatientId == id).Select(item => item.Id);
+            var patientTarget = id.ToString();
+            var timeline = await db.Audit.AsNoTracking().Where(item => item.CaseId.HasValue && caseIds.Contains(item.CaseId.Value) ||
+                item.CaseId == null && item.Target == patientTarget).OrderByDescending(item => item.At).ThenBy(item => item.Id)
+                .Take(100).Select(item => new { item.Id, item.CaseId, item.Action, item.Actor, item.At, item.Reason }).ToListAsync(token);
+            return new { patient, cases, timeline };
         });
         api.MapPost("/patients", (PatientForm form, HttpContext context, RecallDb db, RecoveryService recovery, TimeProvider clock, CancellationToken token) =>
             SavePatient(null, form, StaffSession.From(context), db, recovery, clock, token));
         api.MapPut("/patients/{id:guid}", (Guid id, PatientForm form, HttpContext context, RecallDb db, RecoveryService recovery, TimeProvider clock, CancellationToken token) =>
             SavePatient(id, form, StaffSession.From(context), db, recovery, clock, token));
 
-        api.MapGet("/cases", async (string? q, CaseState? state, bool? overdue, int? page, HttpContext context, RecallDb db, TimeProvider clock, CancellationToken token) =>
+        api.MapGet("/cases", async (string? q, CaseState? state, bool? overdue, bool? dueSoon, int? page, HttpContext context, RecallDb db, TimeProvider clock, CancellationToken token) =>
         {
             StaffSession.From(context).CaseAccess();
             var query = db.FollowUps.AsNoTracking().AsQueryable();
@@ -44,6 +49,12 @@ public static class CaseEndpoints
             {
                 var now = Rules.Now(clock);
                 query = query.Where(item => item.DueAt < now && item.State != CaseState.Closed && item.State != CaseState.Cancelled);
+            }
+            if (dueSoon == true)
+            {
+                var now = Rules.Now(clock);
+                var end = now + Rules.Minutes(1440);
+                query = query.Where(item => item.DueAt >= now && item.DueAt < end && item.State != CaseState.Closed && item.State != CaseState.Cancelled);
             }
             if (!string.IsNullOrWhiteSpace(q))
             {
@@ -179,6 +190,7 @@ public static class CaseEndpoints
             ? await db.Patients.SingleOrDefaultAsync(item => item.Id == patientId, token) ?? throw new DomainError("Patient was not found.", 404)
             : new Patient { ClinicId = actor.ClinicId, CreatedAt = now };
         var consentChanged = patient.Consent != form.Consent;
+        var channelChanged = patient.PreferredChannel != form.PreferredChannel;
         patient.Name = Rules.Text(form.Name, "Name", 120);
         patient.ExternalId = externalId;
         patient.Email = Rules.Text(form.Email, "Email", 254, false);
@@ -186,12 +198,21 @@ public static class CaseEndpoints
         patient.Consent = form.Consent;
         patient.PreferredChannel = form.PreferredChannel;
         patient.UpdatedAt = now;
+        if ((!string.IsNullOrEmpty(patient.Email) && !Rules.ContactValid(patient, Channel.Email)) ||
+            (!string.IsNullOrEmpty(patient.Phone) && !Rules.ContactValid(patient, Channel.Sms)))
+            throw new DomainError("Enter a valid email address and international phone number when provided.");
         if (form.Consent && !Rules.ContactValid(patient, form.PreferredChannel))
             throw new DomainError("Enter contact details for the preferred channel.");
         if (id is null)
             db.Patients.Add(patient);
         recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, id is null ? "Patient created" : "Patient updated",
-            patient.Id.ToString(), consentChanged ? "Consent recorded or updated." : "Patient details saved.");
+            patient.Id.ToString(), "Patient details saved.");
+        if (id is null || consentChanged)
+            recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, "Contact consent recorded", patient.Id.ToString(),
+                patient.Consent ? "Contact consent granted." : "Contact consent withheld.");
+        if (id is null || channelChanged)
+            recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, "Contact preference recorded", patient.Id.ToString(),
+                $"Preferred channel set to {patient.PreferredChannel}.");
         await db.SaveChangesAsync(token);
         return patient;
     }
@@ -204,13 +225,19 @@ public static class CaseEndpoints
             throw new DomainError("Enter a valid follow-up due time.");
         if (!await db.Patients.AnyAsync(item => item.Id == form.PatientId, token))
             throw new DomainError("Choose a patient from this clinic.");
-        if (!string.IsNullOrWhiteSpace(form.AssigneeId) &&
-            !await db.Users.AnyAsync(item => item.Id == form.AssigneeId && item.Enabled, token))
-            throw new DomainError("Choose active staff from this clinic.");
+        if (!string.IsNullOrWhiteSpace(form.AssigneeId))
+        {
+            var role = await db.Users.Where(item => item.Id == form.AssigneeId && item.Enabled)
+                .Select(item => item.ClinicRole).SingleOrDefaultAsync(token);
+            if (role is null || !StaffRoles.CanSchedule(role))
+                throw new DomainError("Choose active staff from this clinic who can work on follow-ups.");
+        }
         var now = Rules.Now(clock);
         var followUp = id is { } caseId ? await recovery.FindCase(caseId, token) :
             new FollowUp { ClinicId = actor.ClinicId, State = CaseState.Pending, CreatedAt = now };
         RecoveryService.EnsureOpen(followUp);
+        if (id is not null && form.Version != followUp.Version)
+            throw new DomainError("The follow-up has changed. Refresh it before saving your edits.", 409);
         if (id is not null && followUp.PatientId != form.PatientId)
             throw new DomainError("The patient on an existing case is fixed.", 409);
         var policy = id is null
@@ -219,18 +246,24 @@ public static class CaseEndpoints
             : followUp.Policy;
         followUp.PolicyId = policy.Id;
         followUp.PatientId = form.PatientId;
-        followUp.DueAt = Rules.At(form.DueAt);
-        if (followUp.State == CaseState.Pending)
-            followUp.NextActionAt = followUp.DueAt - Rules.Minutes(policy.LeadMinutes);
+        var dueAt = Rules.At(form.DueAt);
+        if (followUp.State == CaseState.Pending && followUp.AttemptCount == 0 && (id is null || dueAt != followUp.DueAt))
+            followUp.NextActionAt = dueAt - Rules.Minutes(policy.LeadMinutes);
+        followUp.DueAt = dueAt;
         followUp.Title = Rules.Text(form.Title, "Title", 160);
         followUp.Category = form.Category;
         followUp.Priority = form.Priority;
-        followUp.AssigneeId = string.IsNullOrWhiteSpace(form.AssigneeId) ? null : form.AssigneeId;
+        var assignee = string.IsNullOrWhiteSpace(form.AssigneeId) ? null : form.AssigneeId;
+        var reassigned = id is not null && assignee != followUp.AssigneeId;
+        followUp.AssigneeId = assignee;
         followUp.UpdatedAt = now;
         if (id is null)
             db.FollowUps.Add(followUp);
         recovery.Audit(actor.ClinicId, followUp.Id, actor.Name, actor.CorrelationId, id is null ? "Case created" : "Case updated",
             followUp.Id.ToString(), "Follow-up details saved.");
+        if (reassigned)
+            recovery.Audit(actor.ClinicId, followUp.Id, actor.Name, actor.CorrelationId, "Case reassigned", followUp.Id.ToString(),
+                assignee is null ? "Follow-up owner cleared." : "Follow-up owner changed.");
         await db.SaveChangesAsync(token);
         return new { followUp.Id, followUp.State };
     }
@@ -238,6 +271,7 @@ public static class CaseEndpoints
 
 public sealed record PageResult<T>(List<T> Items, int Total, int Page, int PageSize);
 public sealed record PatientForm(string ExternalId, string Name, string? Email, string? Phone, Channel PreferredChannel, bool Consent);
-public sealed record CaseForm(Guid PatientId, string Title, FollowUpCategory Category, Priority Priority, DateTimeOffset DueAt, string? AssigneeId);
+public sealed record CaseForm(Guid PatientId, string Title, FollowUpCategory Category, Priority Priority, DateTimeOffset DueAt, string? AssigneeId,
+    int? Version = null);
 public sealed record ReasonForm(string Reason);
 public sealed record NoteForm(string Body);

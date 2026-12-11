@@ -26,8 +26,8 @@ export function Patients({ staff }: { staff: Session }) {
 
 export function PatientProfile({ staff, id }: { staff: Session; id: string }) {
   const [edit, setEdit] = useState(false);
-  const profile = useLoad<{ patient: Patient; cases: Pick<CaseRow, "id" | "title" | "dueAt" | "state" | "priority">[] }>(`/api/patients/${id}`);
-  return <Load result={profile}>{({ patient, cases }) => <>
+  const profile = useLoad<{ patient: Patient; cases: Pick<CaseRow, "id" | "title" | "dueAt" | "state" | "priority">[]; timeline: Audit[] }>(`/api/patients/${id}`);
+  return <Load result={profile}>{({ patient, cases, timeline }) => <>
     <Heading title={patient.name} description={patient.externalId} back="#/patients" actions={staff.canCoordinate && <>
       <Button onClick={() => setEdit(true)}>Edit patient</Button><LinkButton href={`#/cases/new?patient=${patient.id}`} primary><Plus size={17} /> New follow-up</LinkButton>
     </>} />
@@ -37,6 +37,10 @@ export function PatientProfile({ staff, id }: { staff: Session; id: string }) {
     <Panel title="Follow-up history">{cases.length ? <Table headers={["Follow-up", "Priority", "Status", "Due"]}>{cases.map(item => <tr key={item.id}>
       <td><a className="record-title" href={`#/cases/${item.id}`}>{item.title}</a></td><td><Badge value={item.priority} /></td><td><Badge value={item.state} /></td><td>{date(item.dueAt, staff.timeZone)}</td>
     </tr>)}</Table> : <Empty text="No follow-ups have been recorded for this patient." />}</Panel>
+    <Panel title="Patient timeline">{timeline.length ? <Table headers={["Event", "Recorded by", "Time"]}>{timeline.map(event => <tr key={event.id}>
+      <td>{event.caseId ? <a className="record-title" href={`#/cases/${event.caseId}`}>{event.action}</a> : <strong>{event.action}</strong>}<small>{event.reason}</small></td>
+      <td>{event.actor}</td><td>{date(event.at, staff.timeZone, true)}</td>
+    </tr>)}</Table> : <Empty text="No patient activity recorded." />}</Panel>
     {edit && <Modal title="Edit patient" onClose={() => setEdit(false)}><PatientForm patient={patient} done={() => { setEdit(false); profile.reload(); }} /></Modal>}
   </>}</Load>;
 }
@@ -58,20 +62,22 @@ export function WorkQueue({ staff, params }: { staff: Session; params: URLSearch
   const [q, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [overdue, setOverdue] = useState(params.get("overdue") === "true");
+  const [dueSoon, setDueSoon] = useState(params.get("dueSoon") === "true");
   const [page, setPage] = useState(1);
-  const result = useLoad<Page<CaseRow>>(searchPath("/api/cases", { q, page, overdue, state: status }));
+  const result = useLoad<Page<CaseRow>>(searchPath("/api/cases", { q, page, overdue, dueSoon, state: status }));
   return <><Heading title="Follow-up work queue" description="Find, assign, and track follow-up cases."
     actions={staff.canCoordinate && <LinkButton href="#/cases/new" primary><Plus size={17} /> New follow-up</LinkButton>} />
     <Panel><div className="filters"><SearchField value={q} onChange={text => { setQuery(text); setPage(1); }} placeholder="Search by patient or follow-up" />
       <select value={status} aria-label="Case status" onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option>
         {states.map(state => <option key={state} value={state}>{label(state)}</option>)}</select>
-      <label className="checkbox"><input type="checkbox" checked={overdue} onChange={event => { setOverdue(event.target.checked); setPage(1); }} /> Overdue only</label></div>
+      <label className="checkbox"><input type="checkbox" checked={overdue} onChange={event => { setOverdue(event.target.checked); setDueSoon(false); setPage(1); }} /> Overdue only</label>
+      <label className="checkbox"><input type="checkbox" checked={dueSoon} onChange={event => { setDueSoon(event.target.checked); setOverdue(false); setPage(1); }} /> Due in 24 hours</label></div>
       <Load result={result}>{data => <><CaseTable rows={data.items} staff={staff} /><Pagination result={data} onPage={setPage} /></>}</Load>
     </Panel></>;
 }
 
 type CaseDetailsData = {
-  followUp: Omit<CaseRow, "patient" | "externalId"> & { patient: Patient; policy: Policy };
+  followUp: Omit<CaseRow, "patient" | "externalId"> & { patient: Patient; policy: Policy; version: number };
   attempts: Attempt[]; replies: Reply[]; appointments: Appointment[]; tasks: Task[]; audit: Audit[];
   notes: { id: string; author: string; body: string; createdAt: number }[];
   outcome: { kind: string; source: string; evidence: string; verifiedBy: string; verifiedAt: number } | null;
@@ -92,7 +98,7 @@ function FollowUpForm({ current, patientId, done }: { current?: CaseDetailsData[
   return <Form submit={current ? "Save changes" : "Create follow-up"} onSubmit={async data => {
     const result = await request<{ id: string }>(current ? `/api/cases/${current.id}` : "/api/cases", current ? "PUT" : "POST",
       { patientId: current?.patientId ?? (value(data, "patient") || patientId), title: value(data, "title"),
-        category: value(data, "category"), priority: value(data, "priority"), assigneeId: value(data, "staff") || null,
+        category: value(data, "category"), priority: value(data, "priority"), assigneeId: value(data, "staff") || null, version: current?.version,
         dueAt: localInstant(value(data, "due"), occurrence(data)) });
     done(result.id);
   }}>
@@ -142,6 +148,19 @@ export function CaseDetails({ staff, id }: { staff: Session; id: string }) {
       </Panel>
       {data.outcome && <Panel title="Verified outcome"><div className="padded outcome"><Check size={21} /><div><strong>{label(data.outcome.kind)}</strong>
         <p>{data.outcome.evidence} · {data.outcome.source}</p><small>{data.outcome.verifiedBy} · {date(data.outcome.verifiedAt, staff.timeZone, true)}</small></div></div></Panel>}
+      <Panel title="Case bookings" action={staff.canSchedule && <LinkButton href="#/scheduling">Open scheduling</LinkButton>}>
+        {data.appointments.length ? <Table headers={["Type", "Staff member", "Start time", "Status"]}>{data.appointments.map(item => <tr key={item.id}>
+          <td>{item.kind}</td><td>{staffList.data?.find(member => member.id === item.staffId)?.displayName ?? "—"}</td>
+          <td>{date(item.startsAt, staff.timeZone, true)}</td><td><Badge value={item.status} /></td>
+        </tr>)}</Table> : <Empty text="There are no bookings for this case." />}
+      </Panel>
+      {staff.canCoordinate && <Panel title="Assigned work" action={<LinkButton href="#/tasks">Open staff tasks</LinkButton>}>
+        {data.tasks.length ? <Table headers={["Task", "Owner", "Due time", "Status"]}>{data.tasks.map(item => <tr key={item.id}>
+          <td><strong>{item.title}</strong><small>{item.reason}</small></td>
+          <td>{staffList.data?.find(member => member.id === item.assigneeId)?.displayName ?? "Unassigned"}</td>
+          <td>{date(item.dueAt, staff.timeZone, true)}</td><td><Badge value={item.resolvedAt ? "Resolved" : "Open"} tone={item.resolvedAt ? "green" : "slate"} /></td>
+        </tr>)}</Table> : <Empty text="There are no tasks assigned to this case." />}
+      </Panel>}
       {staff.canCoordinate && <div className="two-columns">
         <Panel title="Contact attempts">{data.attempts.length ? <Table headers={["Channel", "Delivery", "Recorded"]}>{data.attempts.map(attempt => <tr key={attempt.id}>
           <td>{label(attempt.channel)}<small>Attempt {attempt.number}</small></td><td><Badge value={attempt.delivery} /></td><td>{date(attempt.createdAt, staff.timeZone, true)}</td></tr>)}</Table>
@@ -201,7 +220,8 @@ export function ScheduleForm({ caseId, staff, booking, close }: { caseId: string
 
 export function StaffSelect({ staff, initial, required }: { staff: Staff[]; initial?: string; required?: boolean }) {
   return <Field title="Staff member"><select name="staff" defaultValue={initial ?? ""} required={required}>
-    <option value="">Choose staff member</option>{staff.filter(item => item.enabled).map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}
+    <option value="">Choose staff member</option>{staff.filter(item => item.enabled && item.clinicRole !== "Read-only Analyst")
+      .map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}
   </select></Field>;
 }
 
