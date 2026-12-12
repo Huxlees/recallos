@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Download, FlaskConical, Plus } from "lucide-react";
 import { date, label, request, useLoad, type Audit, type Page, type Session, type Staff } from "./api";
-import { Badge, Button, Empty, Field, flag, Form, Heading, LinkButton, Load, Modal, Pagination, Panel, Select, Table, value } from "./ui";
+import { Badge, Button, Empty, ErrorBox, Field, flag, Form, Heading, LinkButton, Load, Modal, Pagination, Panel, Select, Table, value } from "./ui";
 import { AuditTable } from "./Workflow";
 
 export function AuditCenter({ staff }: { staff: Session }) {
@@ -77,35 +77,69 @@ const sampleCsv: Record<string, string> = {
 };
 
 export function Integrations() {
-  const integration = useLoad<{ mode: string; adapters: { name: string; mode: string; detail: string }[] }>("/api/integrations");
+  const integration = useLoad<{ timeZone: string; adapters: {
+    name: string; mode: string; status: string; detail: string; lastActivityAt: number | null; lastResult: string | null; link: string | null;
+  }[] }>("/api/integrations");
   const [kind, setKind] = useState("patients");
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<ImportResult>();
   const [committable, setCommittable] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const revision = useRef(0);
+  const invalidate = () => { revision.current++; setPreview(undefined); setCommittable(false); setFileError(""); };
   return <><Heading title="Integration center" description="Import and export clinic data and review the local adapters."
     actions={<LinkButton href="/openapi/v1.json">OpenAPI contract</LinkButton>} />
-    <Panel title="Configured adapters"><Load result={integration}>{data => <Table headers={["Adapter", "Mode", "Behavior"]}>
-      {data.adapters.map(item => <tr key={item.name}><td><strong>{item.name}</strong></td><td><Badge value={item.mode} tone="blue" /></td><td>{item.detail}</td></tr>)}</Table>}</Load></Panel>
+    <Panel title="Configured adapters" action={<LinkButton href="#/settings">Clinic settings</LinkButton>}>
+      <Load result={integration}>{data => <Table headers={["Adapter", "Mode", "Status", "Latest activity"]}>
+        {data.adapters.map(item => <tr key={item.name}><td>{item.link ? <a className="record-title" href={item.link}>{item.name}</a> : <strong>{item.name}</strong>}
+          <small>{item.detail}</small></td><td><Badge value={item.mode} tone="blue" /></td>
+          <td><Badge value={item.status} tone={item.status === "Available" ? "green" : "amber"} /></td>
+          <td>{item.lastActivityAt === null ? "No activity recorded" : <><strong>{label(item.lastResult ?? "Activity recorded")}</strong>
+            <small>{date(item.lastActivityAt, data.timeZone, true)}</small></>}</td></tr>)}</Table>}</Load>
+    </Panel>
     <Panel title="CSV import and export" action={<LinkButton href={`/api/exports/${kind}`}><Download size={16} /> Export {kind}</LinkButton>}>
       <div className="padded"><Form submit="Validate CSV" onSubmit={async () => {
+        const validatedRevision = revision.current;
         const report = await request<ImportResult>(`/api/imports/${kind}`, "POST", { csv, commit: false });
-        setPreview(report); setCommittable(report.errors.length === 0);
+        if (validatedRevision === revision.current) {
+          setPreview(report);
+          setCommittable(report.errors.length === 0);
+        }
       }}>
-        <Field title="Record type"><select value={kind} onChange={event => { setKind(event.target.value); setPreview(undefined); setCommittable(false); }}>
+        <Field title="Record type"><select value={kind} onChange={event => { setKind(event.target.value); invalidate(); }}>
           <option value="patients">Patients</option><option value="cases">Follow-ups</option></select></Field>
         <Field title="CSV file"><input type="file" accept=".csv,text/csv" onChange={async event => {
-          const file = event.target.files?.[0]; if (file) setCsv((await file.text()).slice(0, 200001));
-          setPreview(undefined); setCommittable(false);
+          const file = event.target.files?.[0];
+          invalidate();
+          if (!file) return;
+          setCsv("");
+          const fileRevision = revision.current;
+          try {
+            if (file.size > 800_000) throw new Error("The selected CSV is too large.");
+            const content = await file.text();
+            if (fileRevision === revision.current) setCsv(content.slice(0, 200001));
+          } catch (error) {
+            if (fileRevision === revision.current) {
+              setCsv("");
+              setFileError(error instanceof Error ? error.message : "The selected CSV could not be read.");
+            }
+          }
         }} /></Field>
-        <Field title="CSV content"><textarea value={csv} onChange={event => { setCsv(event.target.value); setPreview(undefined); setCommittable(false); }} rows={6} required /></Field>
-        <Button onClick={() => { setCsv(sampleCsv[kind]); setPreview(undefined); setCommittable(false); }}>Load synthetic sample</Button>
+        {fileError && <ErrorBox error={fileError} />}
+        <Field title="CSV content"><textarea value={csv} onChange={event => { setCsv(event.target.value); invalidate(); }} rows={6} required /></Field>
+        <Button onClick={() => { setCsv(sampleCsv[kind]); invalidate(); }}>Load synthetic sample</Button>
       </Form>
       {preview && <div className="stack">
         <p className="message" role="status">{preview.valid} of {preview.rows} valid · {preview.imported} imported</p>
         {!!preview.errors.length && <Table headers={["Row", "Error"]}>{preview.errors.map(error => <tr key={error.row}><td>{error.row}</td><td>{error.error}</td></tr>)}</Table>}
         {committable && <Form submit="Import validated rows" onSubmit={async () => {
+          const committedRevision = revision.current;
           const report = await request<ImportResult>(`/api/imports/${kind}`, "POST", { csv, commit: true });
-          setPreview(report); setCommittable(false);
+          if (committedRevision === revision.current) {
+            setPreview(report);
+            setCommittable(false);
+            if (report.imported > 0) integration.reload();
+          }
         }}><p>The server revalidates rows before committing the import.</p></Form>}
       </div>}</div>
     </Panel>

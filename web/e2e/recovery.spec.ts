@@ -62,7 +62,9 @@ test("staff can verify a case after simulated outreach and a reply", async ({ pa
   await page.getByRole("button", { name: "Simulate reply" }).click();
   await page.getByRole("textbox", { name: "Patient reply", exact: true }).fill("Please call me back.");
   await page.getByRole("button", { name: "Record simulated reply" }).click();
-  const reply = page.getByRole("row").filter({ hasText: "Please call me back." });
+  const reply = page.getByRole("row").filter({ hasText: "Please call me back.",
+    has: page.locator(`a[href="${new URL(caseUrl).hash}"]`),
+  });
   await reply.getByRole("button", { name: "Review", exact: true }).click();
   await page.getByLabel("Review note").fill("Confirmed the patient wants a callback.");
   await page.getByRole("button", { name: "Record review" }).click();

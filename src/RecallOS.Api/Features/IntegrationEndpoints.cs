@@ -12,18 +12,33 @@ public static class IntegrationEndpoints
 
     public static void Map(RouteGroupBuilder api, bool demoMode)
     {
-        api.MapGet("/integrations", (HttpContext context) =>
+        api.MapGet("/integrations", async (HttpContext context, RecallDb db, CancellationToken token) =>
         {
             StaffSession.From(context).Admin();
+            var clinic = await db.Clinics.AsNoTracking().SingleAsync(token);
+            var latestDelivery = await db.Attempts.AsNoTracking()
+                .OrderByDescending(item => item.CreatedAt).ThenBy(item => item.Id)
+                .Select(item => new { item.CreatedAt, item.Delivery }).FirstOrDefaultAsync(token);
+            var latestImport = await db.Audit.Where(item => item.Action == "CSV imported").MaxAsync(item => (long?)item.At, token);
+            var latestBooking = await db.Audit.Where(item => item.Action == "Appointment scheduled" ||
+                item.Action == "Appointment rescheduled" || item.Action == "Booking updated" ||
+                item.Action == "Booking cancelled" || item.Action == "Booking completed")
+                .MaxAsync(item => (long?)item.At, token);
+            var latestResponse = await db.Replies.MaxAsync(item => (long?)item.ReceivedAt, token);
             return new
             {
                 mode = demoMode ? "Synthetic demonstration" : "Local adapters",
-                adapters = new[]
+                clinic.TimeZone,
+                adapters = new AdapterStatus[]
                 {
-                    new { name = "SMS and email", mode = "Simulation", detail = "Creates local delivery receipts and failure events." },
-                    new { name = "Clinic data", mode = "CSV", detail = "Validates patient and follow-up rows before import." },
-                    new { name = "Calendar", mode = "Local", detail = "Checks bookings against the clinic's persisted schedule." },
-                    new { name = "Inbound responses", mode = "Simulation", detail = "Uses the signed-in staff session and event ID deduplication." },
+                    new("SMS and email", "Simulation", clinic.OutreachEnabled ? "Available" : "Paused",
+                        "Creates local delivery receipts and failure events.", latestDelivery?.CreatedAt, latestDelivery?.Delivery.ToString(), "#/communications"),
+                    new("Clinic data", "CSV", "Available", "Validates patient and follow-up rows from a synthetic EHR or HMIS.",
+                        latestImport, latestImport is null ? null : "Import committed", null),
+                    new("Scheduling and calendar", "Local", "Available", "Checks bookings against the clinic's persisted schedule.",
+                        latestBooking, latestBooking is null ? null : "Calendar updated", "#/scheduling"),
+                    new("Inbound responses", "Simulation", "Available", "Uses the staff session and event ID deduplication.",
+                        latestResponse, latestResponse is null ? null : "Reply received", "#/inbox"),
                 }
             };
         });
@@ -177,7 +192,7 @@ public static class IntegrationEndpoints
         var rawDue = row[5].Trim();
         if (!Enum.TryParse<FollowUpCategory>(row[3], true, out var category) || !Enum.IsDefined(category) ||
             !Enum.TryParse<Priority>(row[4], true, out var priority) || !Enum.IsDefined(priority) ||
-            !DateTimeOffset.TryParseExact(rawDue, ["O", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mmK"], CultureInfo.InvariantCulture,
+            !DateTimeOffset.TryParseExact(rawDue, ["O", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mmK"], CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var due) || !(rawDue.EndsWith('Z') || rawDue.Length > 6 && rawDue[^6] is '+' or '-'))
             throw new DomainError("Choose a valid category and priority, and include an ISO date with an explicit timezone.");
         return new FollowUp
@@ -189,6 +204,8 @@ public static class IntegrationEndpoints
     }
 }
 
+public sealed record AdapterStatus(string Name, string Mode, string Status, string Detail, long? LastActivityAt,
+    string? LastResult, string? Link);
 public sealed record ImportForm(string Csv, bool Commit);
 public sealed record ImportError(int Row, string Error);
 public sealed record ImportResult(int Rows, int Valid, int Imported, List<ImportError> Errors);
