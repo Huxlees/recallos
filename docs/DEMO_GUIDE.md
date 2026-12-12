@@ -24,7 +24,7 @@ The [scenario fixture](DEMO_SCENARIOS.md) records the expected results for all 1
 ## Build and recover
 
 - The source demo stores its database under `.run/recallos.db`. The extracted bundle uses `data/recallos.db`. Startup applies SQLite migrations before seeding the fixture.
-- On a running Docker host, `docker compose up --build --wait` starts the app on localhost port 5080. The `recallos-data` volume retains the database and signing keys.
+- On a running Docker host, `docker compose up --build --wait` starts the app on localhost port 5080. The `recallos-data` volume retains the database and signing keys. [Container setup and restore](CONTAINER_SETUP.md)
 - Stop the app before copying the database and signing-key directory. Protect the key backups. Restore to matching paths on the same build, or provide a fresh database path and reseed the demo.
 - Run `pwsh -File scripts/package-demo.ps1` from the source to produce the local runnable ZIP. It includes the compiled React console, application, guide, and evidence.
-- A real clinic rollout requires a separate deployment review and verified integrations. PostgreSQL migration files are provided for validation in a representative environment.
+- PostgreSQL has a separate migration set verified against PostgreSQL 17. [Database verification commands](QA.md)

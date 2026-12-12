@@ -16,6 +16,8 @@ pwsh -File scripts/start-demo.ps1
 
 Open [the local console](http://127.0.0.1:5080) and select **Use synthetic demo**. Add `-ManualRecovery` to control when the engine runs from **Recovery automation**. The script detects the workspace-local SDK when available. On a running Docker host, use `docker compose up --build --wait`. The [demo guide](docs/DEMO_GUIDE.md) includes the local release launcher, sample accounts, walkthrough, and database recovery steps.
 
+The [container guide](docs/CONTAINER_SETUP.md) covers startup, readiness, backup, restore, and PostgreSQL verification.
+
 ## Run the tests
 
 ```powershell
