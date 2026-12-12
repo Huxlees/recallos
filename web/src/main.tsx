@@ -93,7 +93,7 @@ function Root() {
         case "/evaluation": return <Evaluation staff={staff} />;
         case "/integrations": return <Integrations />;
         case "/users": return <Users staff={staff} />;
-        case "/audit": return <AuditCenter staff={staff} />;
+        case "/audit": return <AuditCenter staff={staff} caseId={params.get("case") ?? undefined} />;
         case "/settings": return <Settings staff={staff} />;
       }
     })();
@@ -117,9 +117,9 @@ function Root() {
           <span>Workspace</span><i>/</i><strong>{active?.label ?? "Unavailable"}</strong></div>
         <div className="top-controls">
           {staff.demoMode && <span className="demo-marker"><i /> Simulation mode</span>}
-          <div className="top-dropdown"><button className="icon-button icon-top" aria-label="Operational alerts" aria-expanded={alerts}
+          {staff.clinicRole !== "Read-only Analyst" && <div className="top-dropdown"><button className="icon-button icon-top" aria-label="Operational alerts" aria-expanded={alerts}
             onClick={() => { setAlerts(value => !value); setAccount(false); setHelp(false); }}><Bell size={19} /></button>
-            {alerts && <Alerts staff={staff} />}</div>
+            {alerts && <Alerts staff={staff} />}</div>}
           <div className="top-dropdown"><button className="icon-button icon-top help-toggle" aria-label="Workspace help" aria-expanded={help}
             onClick={() => { setHelp(value => !value); setAlerts(false); setAccount(false); }}><CircleHelp size={19} /></button>
             {help && <div className="dropdown help"><strong>Workspace help</strong><p>Open a case to inspect its outreach history, responses, and staff-verified outcome.</p>
@@ -169,14 +169,13 @@ function Login({ setStaff, error }: { setStaff: (staff: Session) => void; error:
 }
 
 function Alerts({ staff }: { staff: Session }) {
-  const result = useLoad<{ id: string; caseId: string | null; title: string; kind: string }[]>(
-    staff.clinicRole === "Read-only Analyst" ? null : "/api/notifications");
+  const result = useLoad<{ id: string; caseId: string | null; targetKey: string; title: string; kind: string }[]>("/api/notifications");
   const [error, setError] = useState("");
   return <div className="dropdown alerts"><strong>Operational alerts</strong>
     {error && <p role="alert">{error}</p>}
-    {result.busy ? <p>Loading alerts</p> : result.error ? <p>{result.error}</p> : result.data?.length ? <div className="alert-list">
+    {result.busy ? <p role="status">Loading alerts</p> : result.error ? <ErrorBox error={result.error} retry={result.reload} /> : result.data?.length ? <div className="alert-list">
       {result.data.map(item => <div key={item.id} className="alert-row">
-        <a href={item.kind === "Response review" ? "#/inbox" : item.caseId ? `#/cases/${item.caseId}` : "#/recovery"}>{item.title}</a>
+        <a href={item.kind === "Response review" ? `#/inbox?reply=${encodeURIComponent(item.targetKey)}` : item.caseId ? `#/cases/${item.caseId}` : "#/recovery"}>{item.title}</a>
         {staff.canCoordinate && <button aria-label={`Acknowledge ${item.kind.toLowerCase()} alert`} onClick={async () => {
           try { setError(""); await request(`/api/notifications/${item.id}/acknowledge`, "POST"); result.reload(); }
           catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }

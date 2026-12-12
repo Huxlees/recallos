@@ -175,7 +175,8 @@ export function CaseDetails({ staff, id }: { staff: Session; id: string }) {
             : <Empty text="No responses have been recorded." />}</Panel>
         <Panel title="Case notes">{data.notes.length ? <div className="padded stack">{data.notes.map(note => <div key={note.id}><strong>{note.body}</strong>
           <small>{note.author} · {date(note.createdAt, staff.timeZone, true)}</small></div>)}</div> : <Empty text="No staff notes." />}</Panel>
-        <Panel title="Timeline">{data.audit.length ? <div className="padded stack">{data.audit.map(event => <div key={event.id}><strong>{event.action}</strong><small>{event.actor} · {date(event.at, staff.timeZone, true)}</small></div>)}</div>
+        <Panel title="Timeline" action={staff.canAdmin && <LinkButton href={`#/audit?case=${id}`}>Open audit trail</LinkButton>}>
+          {data.audit.length ? <div className="padded stack">{data.audit.map(event => <div key={event.id}><strong>{event.action}</strong><small>{event.actor} · {date(event.at, staff.timeZone, true)}</small></div>)}</div>
           : <Empty text="No case activity recorded." />}</Panel>
       </div>}
       {!!mode && <Modal title={mode} onClose={() => setMode("")}>

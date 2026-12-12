@@ -15,6 +15,9 @@ public static partial class Rules
     public static long At(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
     public static long Minutes(int minutes) => (long)minutes * 60_000;
 
+    public static string BrowserTimeZone(string value) =>
+        TimeZoneInfo.TryConvertWindowsIdToIanaId(value, out var iana) ? iana : value;
+
     public static string Text(string? value, string label, int max, bool required = true)
     {
         var text = value?.Trim() ?? "";

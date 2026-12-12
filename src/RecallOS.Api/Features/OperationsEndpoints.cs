@@ -17,7 +17,7 @@ public static class OperationsEndpoints
             actor.CaseAccess();
             var coordinator = StaffRoles.CanCoordinate(actor.Role);
             return await db.Alerts.AsNoTracking().Where(item => item.AcknowledgedAt == null &&
-                (coordinator || item.Kind == "Overdue")).OrderByDescending(item => item.RaisedAt).Take(30).ToListAsync(token);
+                (coordinator || item.Kind == "Overdue")).OrderByDescending(item => item.RaisedAt).ThenBy(item => item.Id).Take(30).ToListAsync(token);
         });
         api.MapPost("/notifications/{id:guid}/acknowledge", async (Guid id, HttpContext context, RecallDb db, RecoveryService recovery,
             TimeProvider clock, CancellationToken token) =>
@@ -62,8 +62,9 @@ public static class OperationsEndpoints
         {
             StaffSession.From(context).Coordinate();
             var events = await db.Audit.AsNoTracking().Where(item => item.Actor == "Recovery engine")
-                .OrderByDescending(item => item.At).Take(60).ToListAsync(token);
-            return new { status = worker.Status, events };
+                .OrderByDescending(item => item.At).ThenBy(item => item.Id).Take(60).ToListAsync(token);
+            var failedCases = await db.FollowUps.CountAsync(item => item.RecoveryFailures > 0, token);
+            return new { status = worker.Status, worker.LastSuccessfulCycleAt, failedCases, events };
         });
         api.MapPost("/recovery/run", async (HttpContext context, RecoveryService recovery, CancellationToken token) =>
         {
@@ -72,11 +73,13 @@ public static class OperationsEndpoints
             return new { processed = await recovery.RunDueAsync(actor.ClinicId, 100, token) };
         });
 
-        api.MapGet("/replies", async (ReplyIntent? intent, int? maxConfidence, bool? pending, int? page, HttpContext context,
+        api.MapGet("/replies", async (Guid? id, ReplyIntent? intent, int? maxConfidence, bool? pending, int? page, HttpContext context,
             RecallDb db, CancellationToken token) =>
         {
             StaffSession.From(context).Coordinate();
             var query = db.Replies.AsNoTracking().AsQueryable();
+            if (id is not null)
+                query = query.Where(item => item.Id == id);
             if (intent is not null)
                 query = query.Where(item => item.Intent == intent);
             if (maxConfidence is not null)
@@ -185,10 +188,16 @@ public static class OperationsEndpoints
         });
         api.MapPost("/policies/preview", PreviewPolicy);
         api.MapPost("/policies", ActivatePolicy);
-        api.MapGet("/audit", async (int? page, HttpContext context, RecallDb db, CancellationToken token) =>
+        api.MapGet("/audit", async (Guid? caseId, string? correlation, int? page, HttpContext context, RecallDb db, CancellationToken token) =>
         {
             StaffSession.From(context).Admin();
-            return await CaseEndpoints.Page(db.Audit.AsNoTracking().OrderByDescending(item => item.At).ThenBy(item => item.Id), page, token);
+            var query = db.Audit.AsNoTracking().AsQueryable();
+            if (caseId is not null)
+                query = query.Where(item => item.CaseId == caseId);
+            var trace = Rules.Text(correlation, "Correlation ID", 100, required: false);
+            if (trace.Length > 0)
+                query = query.Where(item => item.CorrelationId == trace);
+            return await CaseEndpoints.Page(query.OrderByDescending(item => item.At).ThenBy(item => item.Id), page, token);
         });
         api.MapGet("/settings", async (HttpContext context, RecallDb db, CancellationToken token) =>
         {
@@ -420,7 +429,7 @@ public static class OperationsEndpoints
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timezone, out _))
             throw new DomainError("Enter a valid timezone such as Asia/Kolkata.");
         clinic.Name = Rules.Text(form.Name, "Clinic name", 100);
-        clinic.TimeZone = timezone;
+        clinic.TimeZone = Rules.BrowserTimeZone(timezone);
         clinic.OutreachEnabled = form.OutreachEnabled;
         recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, "Clinic settings updated", clinic.Id.ToString(), "Clinic defaults saved.");
         await db.SaveChangesAsync(token);

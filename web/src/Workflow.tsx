@@ -16,13 +16,15 @@ export function Inbox({ staff, params }: { staff: Session; params: URLSearchPara
   const [selected, select] = useState<Reply | null>(null);
   const [eventId, setEventId] = useState("");
   const [message, setMessage] = useState("");
-  const replies = useLoad<Page<Reply>>(searchPath("/api/replies", { page, pending, intent: filter, maxConfidence: lowConfidence ? 69 : undefined }));
+  const replyId = params.get("reply") ?? undefined;
+  const replies = useLoad<Page<Reply>>(searchPath("/api/replies", { id: replyId, page, pending, intent: filter, maxConfidence: lowConfidence ? 69 : undefined }));
   const staffList = useLoad<Staff[]>("/api/staff");
   const close = () => { setMode(null); replies.reload(); };
   return <><Heading title="Response inbox" description="Review administrative intent and route patient replies to staff."
     actions={staff.demoMode && <Button kind="primary" onClick={() => { setEventId(crypto.randomUUID()); setMode("simulate"); }}><FlaskConical size={17} /> Simulate reply</Button>} />
     {message && <p className="message" role="status">{message}</p>}
     <Panel><div className="filters">
+      {replyId && <LinkButton href="#/inbox">Show all replies</LinkButton>}
       <select value={filter} aria-label="Filter by intent" onChange={event => { setFilter(event.target.value); setPage(1); }}><option value="">All intents</option>
         {intents.map(intent => <option key={intent} value={intent}>{label(intent)}</option>)}</select>
       <label className="checkbox"><input type="checkbox" checked={pending} onChange={event => { setPending(event.target.checked); setPage(1); }} /> Awaiting review</label>
@@ -65,15 +67,20 @@ export function Inbox({ staff, params }: { staff: Session; params: URLSearchPara
 }
 
 export function Recovery({ staff }: { staff: Session }) {
-  const recovery = useLoad<{ status: string; events: Audit[] }>("/api/recovery");
+  const recovery = useLoad<{ status: string; lastSuccessfulCycleAt: number | null; failedCases: number; events: Audit[] }>("/api/recovery");
   const [run, setRun] = useState(false);
   const [result, setResult] = useState("");
   return <><Heading title="Recovery automation" description="Run the clinic's recovery policy and inspect recorded decisions."
     actions={<Button kind="primary" onClick={() => setRun(true)}><Play size={16} /> Run due checks</Button>} />
     {result && <p className="message" role="status">{result}</p>}
-    <Load result={recovery}>{data => <Panel title="Workflow history" action={<Badge value={data.status} tone={data.status === "healthy" ? "green" : "amber"} />}>
-      <AuditTable rows={data.events} staff={staff} />
-    </Panel>}</Load>
+    <Load result={recovery}>{data => <>
+      <Panel title="Worker status" action={<Badge value={data.status} tone={data.status === "healthy" ? "green" : "amber"} />}>
+        <dl className="facts"><div><dt>Last successful automated cycle</dt>
+          <dd>{data.lastSuccessfulCycleAt === null ? "No cycle recorded" : date(data.lastSuccessfulCycleAt, staff.timeZone, true)}</dd></div>
+          <div><dt>Cases with retained recovery failures</dt><dd>{data.failedCases}</dd></div></dl>
+      </Panel>
+      <Panel title="Workflow history"><AuditTable rows={data.events} staff={staff} /></Panel>
+    </>}</Load>
     {run && <Modal title="Run due checks" onClose={() => setRun(false)}><Form submit="Run recovery" onSubmit={async () => {
       const outcome = await request<{ processed: number }>("/api/recovery/run", "POST");
       setResult(`${outcome.processed} cases processed.`); setRun(false); recovery.reload();
@@ -238,9 +245,12 @@ export function Policies({ staff }: { staff: Session }) {
     </Modal>}</>;
 }
 
-export function AuditTable({ rows, staff }: { rows: Audit[]; staff: Session }) {
-  return rows.length ? <Table headers={["Event", "Actor", "Reason", "Recorded"]}>{rows.map(event => <tr key={event.id}>
+export function AuditTable({ rows, staff, showTrace = false }: { rows: Audit[]; staff: Session; showTrace?: boolean }) {
+  const headers = ["Event", "Actor", "Reason", showTrace ? "Recorded (UTC)" : "Recorded"];
+  if (showTrace) headers.push("Target", "Correlation ID");
+  return rows.length ? <Table headers={headers}>{rows.map(event => <tr key={event.id}>
     <td>{event.caseId ? <a className="record-title" href={`#/cases/${event.caseId}`}>{event.action}</a> : <strong>{event.action}</strong>}
       {event.fromState && <small>{label(event.fromState)} → {label(event.toState ?? "")}</small>}</td>
-    <td>{event.actor}</td><td>{event.reason}</td><td>{date(event.at, staff.timeZone, true)}</td></tr>)}</Table> : <Empty text="No events have been recorded." />;
+    <td>{event.actor}</td><td>{event.reason}</td><td>{showTrace ? new Date(event.at).toISOString() : date(event.at, staff.timeZone, true)}</td>
+    {showTrace && <><td>{event.target}</td><td>{event.correlationId}</td></>}</tr>)}</Table> : <Empty text="No matching events have been recorded." />;
 }

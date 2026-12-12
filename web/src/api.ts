@@ -19,7 +19,7 @@ export type Report = {
   trend: { day: string; date: string; attempts: number; verified: number }[];
 };
 export type Activity = { action: string; actor: string; at: number; caseId: string | null };
-export type Audit = Activity & { id: string; reason: string; fromState: string | null; toState: string | null; correlationId: string };
+export type Audit = Activity & { id: string; target: string; reason: string; fromState: string | null; toState: string | null; correlationId: string };
 export type Appointment = { id: string; caseId: string; staffId: string; kind: string; status: string; startsAt: number; endsAt: number };
 export type Task = {
   id: string; caseId: string; title: string; reason: string; assigneeId: string | null; escalated: boolean;

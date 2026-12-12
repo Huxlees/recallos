@@ -1,14 +1,20 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Download, FlaskConical, Plus } from "lucide-react";
-import { date, label, request, useLoad, type Audit, type Page, type Session, type Staff } from "./api";
+import { date, label, request, searchPath, useLoad, type Audit, type Page, type Session, type Staff } from "./api";
 import { Badge, Button, Empty, ErrorBox, Field, flag, Form, Heading, LinkButton, Load, Modal, Pagination, Panel, Select, Table, value } from "./ui";
 import { AuditTable } from "./Workflow";
 
-export function AuditCenter({ staff }: { staff: Session }) {
+export function AuditCenter({ staff, caseId }: { staff: Session; caseId?: string }) {
   const [page, setPage] = useState(1);
-  const audits = useLoad<Page<Audit>>(`/api/audit?page=${page}`);
-  return <><Heading title="Audit center" description="Trace staff actions and automated case transitions." />
-    <Panel><Load result={audits}>{data => <><AuditTable rows={data.items} staff={staff} /><Pagination result={data} onPage={setPage} /></>}</Load></Panel></>;
+  const [correlation, setCorrelation] = useState("");
+  const audits = useLoad<Page<Audit>>(searchPath("/api/audit", { page, caseId, correlation }));
+  return <><Heading title="Audit center" description="Trace staff actions and automated case transitions."
+    actions={caseId && <LinkButton href="#/audit">Show all case history</LinkButton>} />
+    <Panel><div className="padded"><Form submit="Filter audit" onSubmit={async form => { setCorrelation(value(form, "correlation").trim()); setPage(1); }}>
+      <Field title="Correlation ID"><input name="correlation" maxLength={100} /></Field>
+    </Form></div>
+      <Load result={audits}>{data => <><AuditTable rows={data.items} staff={staff} showTrace />
+        <Pagination result={data} onPage={setPage} /></>}</Load></Panel></>;
 }
 
 export function Users({ staff }: { staff: Session }) {

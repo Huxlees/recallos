@@ -28,7 +28,7 @@ public static class IntegrationEndpoints
             return new
             {
                 mode = demoMode ? "Synthetic demonstration" : "Local adapters",
-                clinic.TimeZone,
+                timeZone = Rules.BrowserTimeZone(clinic.TimeZone),
                 adapters = new AdapterStatus[]
                 {
                     new("SMS and email", "Simulation", clinic.OutreachEnabled ? "Available" : "Paused",

@@ -87,7 +87,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BaselineClassifier>();
 builder.Services.AddSingleton<IReplyClassifier, ValidatedReplyClassifier>();
 builder.Services.AddSingleton<ICommunicationAdapter, LocalCommunicationAdapter>();
-builder.Services.AddSingleton<WorkerStatus>();
+builder.Services.AddSingleton(provider => new WorkerStatus(provider.GetRequiredService<TimeProvider>(), workerEnabled));
 builder.Services.AddScoped<RecoveryService>();
 builder.Services.AddRateLimiter(options =>
 {
@@ -193,7 +193,7 @@ app.MapGet("/health/ready", async (RecallDb db, WorkerStatus worker, Cancellatio
 {
     var database = await db.Database.CanConnectAsync(token);
     var ready = database && (!workerEnabled || worker.IsHealthy);
-    return Results.Json(new { status = ready ? "ready" : "degraded", database, worker = workerEnabled ? worker.Status : "disabled" },
+    return Results.Json(new { status = ready ? "ready" : "degraded", database, worker = worker.Status },
         statusCode: ready ? 200 : 503);
 });
 app.MapOpenApi().RequireAuthorization();
@@ -219,7 +219,7 @@ secured.MapGet("/session", async (HttpContext context, RecallDb db, IAntiforgery
     var clinic = await db.Clinics.SingleAsync(item => item.Id == account.ClinicId, token);
     return new
     {
-        account.Id, account.DisplayName, account.Email, account.ClinicRole, clinic = clinic.Name, clinic.TimeZone,
+        account.Id, account.DisplayName, account.Email, account.ClinicRole, clinic = clinic.Name, timeZone = Rules.BrowserTimeZone(clinic.TimeZone),
         demoMode, canCoordinate = StaffRoles.CanCoordinate(account.ClinicRole), canAdmin = StaffRoles.CanAdmin(account.ClinicRole),
         canVerify = StaffRoles.CanVerify(account.ClinicRole), canSchedule = StaffRoles.CanSchedule(account.ClinicRole),
         csrf = tokens.GetAndStoreTokens(context).RequestToken

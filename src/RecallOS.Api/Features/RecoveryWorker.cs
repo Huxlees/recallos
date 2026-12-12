@@ -1,17 +1,25 @@
 namespace RecallOS.Api.Features;
 
-public sealed class WorkerStatus
+public sealed class WorkerStatus(TimeProvider clock, bool enabled)
 {
-    private long lastSuccess;
+    private long lastSuccess = -1;
     private int failed;
-    public bool IsHealthy => Volatile.Read(ref failed) == 0 &&
-        DateTimeOffset.UtcNow.ToUnixTimeSeconds() - Interlocked.Read(ref lastSuccess) <= 90;
-    public string Status => IsHealthy ? "healthy" : Interlocked.Read(ref lastSuccess) == 0 && Volatile.Read(ref failed) == 0
-        ? "starting" : "degraded";
+    public long? LastSuccessfulCycleAt
+    {
+        get
+        {
+            var time = Interlocked.Read(ref lastSuccess);
+            return time < 0 ? null : time;
+        }
+    }
+    public bool IsHealthy => enabled && Volatile.Read(ref failed) == 0 && LastSuccessfulCycleAt is long last &&
+        clock.GetUtcNow().ToUnixTimeMilliseconds() - last <= 90_000;
+    public string Status => !enabled ? "disabled" : IsHealthy ? "healthy"
+        : LastSuccessfulCycleAt is null && Volatile.Read(ref failed) == 0 ? "starting" : "degraded";
 
     public void Succeeded()
     {
-        Interlocked.Exchange(ref lastSuccess, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        Interlocked.Exchange(ref lastSuccess, clock.GetUtcNow().ToUnixTimeMilliseconds());
         Volatile.Write(ref failed, 0);
     }
 
