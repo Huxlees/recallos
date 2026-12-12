@@ -172,6 +172,124 @@ public sealed class RecoveryTests : IAsyncLifetime
         Assert.Equal(2, report.Funnel.Single(metric => metric.Label == "Contact attempts").Count);
     }
 
+    [Fact]
+    public async Task SchedulingRejectsAnOverlapAndAcceptsAnAdjacentBooking()
+    {
+        db.Users.Add(actor.Account);
+        await db.SaveChangesAsync();
+        var start = clock.GetUtcNow().AddHours(1);
+        var end = start.AddMinutes(30);
+        var first = await recovery.ScheduleAsync(caseId,
+            new(actor.Id, AppointmentKind.Appointment, start, end, null), actor, TestContextToken);
+        var conflict = await Assert.ThrowsAsync<DomainError>(() => recovery.ScheduleAsync(caseId,
+            new(actor.Id, AppointmentKind.Callback, start.AddMinutes(10), end.AddMinutes(10), null), actor, TestContextToken));
+        Assert.Equal(409, conflict.Status);
+        var next = await recovery.ScheduleAsync(caseId,
+            new(actor.Id, AppointmentKind.Callback, end, end.AddMinutes(30), null), actor, TestContextToken);
+        Assert.Equal(first.EndsAt, next.StartsAt);
+        Assert.Equal(2, await db.Appointments.CountAsync());
+    }
+
+    [Fact]
+    public async Task RecoveryExercisesAllOneHundredSyntheticCases()
+    {
+        var clinic = Guid.NewGuid();
+        await using var isolated = OpenContext(clinic);
+        var member = new Staff { ClinicId = clinic, UserName = "fixture-coordinator", DisplayName = "Fixture reviewer", ClinicRole = StaffRoles.ClinicAdmin };
+        var reviewer = new StaffSession(member, "synthetic-100");
+        var policy = new WorkflowPolicy
+        {
+            ClinicId = clinic, Version = 1, Name = "Synthetic fixture policy", Active = true, RequireApproval = true,
+            RetryMinutes = 1, MaxAttempts = 2, EscalateOnFailure = true
+        };
+        isolated.Clinics.Add(new Clinic { Id = clinic, OrganizationId = clinic, Name = "Synthetic Evaluation Clinic" });
+        isolated.Users.Add(member);
+        isolated.Policies.Add(policy);
+        foreach (var channel in Enum.GetValues<Channel>())
+            isolated.Templates.Add(new MessageTemplate { ClinicId = clinic, Channel = channel, Name = channel.ToString(), Body = "Synthetic follow-up for {{patient}}." });
+        DemoData.AddScenarios(isolated, clinic, policy.Id, reviewer.Id, Rules.Now(clock));
+        await isolated.SaveChangesAsync();
+        clock.Advance(TimeSpan.FromDays(15));
+        var classifier = new BaselineClassifier();
+        var run = new RecoveryService(isolated, clock, classifier, new LocalCommunicationAdapter());
+        Assert.Equal(100, await run.RunDueAsync(clinic, 100, TestContextToken));
+        Assert.Equal(95, await isolated.FollowUps.CountAsync(item => item.State == CaseState.ReadyForContact));
+        Assert.Equal(5, await isolated.FollowUps.CountAsync(item => item.State == CaseState.Escalated));
+        Assert.Equal(0, await run.RunDueAsync(clinic, 100, TestContextToken));
+        Assert.Equal(100, await isolated.Alerts.CountAsync(item => item.Kind == "Overdue"));
+
+        var records = await isolated.FollowUps.AsNoTracking().Include(item => item.Patient)
+            .OrderBy(item => item.Patient.ExternalId).ToListAsync();
+        var blocked = new HashSet<string> { "SYN-017", "SYN-034", "SYN-051", "SYN-068", "SYN-085" };
+        for (var index = 0; index < records.Count; index++)
+        {
+            var seeded = records[index];
+            var patient = seeded.Patient;
+            Assert.Equal($"SYN-{index + 1:000}", patient.ExternalId);
+            if (blocked.Contains(patient.ExternalId))
+            {
+                Assert.Equal(CaseState.Escalated, seeded.State);
+                Assert.Equal(0, seeded.AttemptCount);
+                continue;
+            }
+
+            var variant = index % 6;
+            if (variant != 5)
+            {
+                var command = new ContactForm(patient.ExternalId, patient.PreferredChannel, variant == 1);
+                var attempt = await run.DispatchAsync(seeded.Id, command, reviewer, TestContextToken);
+                var replay = await run.DispatchAsync(seeded.Id, command, reviewer, TestContextToken);
+                Assert.Equal(attempt.Id, replay.Id);
+                var delivery = variant == 1 ? DeliveryStatus.SimulatedFailed :
+                    patient.PreferredChannel == Channel.Manual ? DeliveryStatus.ManualRecorded : DeliveryStatus.SimulatedDelivered;
+                Assert.Equal(delivery, attempt.Delivery);
+            }
+
+            if (variant >= 2)
+            {
+                var (message, intent, action) = variant switch
+                {
+                    2 => ("I will attend.", ReplyIntent.Acknowledged, ReviewAction.Acknowledge),
+                    3 => ("Please call me back.", ReplyIntent.Callback, ReviewAction.Callback),
+                    4 => ("I already completed the test.", ReplyIntent.ReportsCompleted, ReviewAction.VerifyOutcome),
+                    _ => ("Please stop contacting me.", ReplyIntent.OptOut, ReviewAction.OptOut)
+                };
+                var (reply, _) = await run.ReceiveAsync(new(seeded.Id, patient.ExternalId, patient.ExternalId, message), reviewer, TestContextToken);
+                Assert.Equal(intent, reply.Intent);
+                await run.ReviewAsync(reply.Id, new(intent, action, "Synthetic fixture staff decision."), reviewer, TestContextToken);
+            }
+
+            if (variant == 3)
+            {
+                var start = clock.GetUtcNow().AddHours(index + 1);
+                await run.ScheduleAsync(seeded.Id, new(reviewer.Id, AppointmentKind.Callback, start, start.AddMinutes(30), null), reviewer, TestContextToken);
+            }
+            if (variant == 4)
+                await run.VerifyAsync(seeded.Id, new(OutcomeKind.FollowUpCompleted, patient.ExternalId, "Synthetic fixture record"), reviewer, TestContextToken);
+
+            var stored = await run.FindCase(seeded.Id, TestContextToken);
+            var expectedState = variant switch
+            {
+                0 => CaseState.AwaitingResponse,
+                1 => CaseState.Pending,
+                2 => CaseState.NeedsReview,
+                3 => CaseState.Scheduled,
+                4 => CaseState.Closed,
+                _ => CaseState.Escalated
+            };
+            Assert.True(expectedState == stored.State, $"{patient.ExternalId} expected {expectedState} but reached {stored.State}.");
+            Assert.Equal(variant == 5 ? 0 : 1, stored.AttemptCount);
+            Assert.Equal(variant != 5, stored.Patient.Consent);
+            if (variant == 1)
+                Assert.Equal(Rules.Now(clock) + Rules.Minutes(1), stored.NextActionAt);
+            Assert.Equal(variant == 4, await isolated.Outcomes.AnyAsync(item => item.CaseId == seeded.Id));
+        }
+
+        Assert.Equal(79, await isolated.Attempts.CountAsync());
+        Assert.Equal(16, await isolated.Appointments.CountAsync());
+        Assert.Equal(15, await isolated.Outcomes.CountAsync());
+    }
+
     private SqliteRecallDb OpenContext(Guid clinic) => new(new DbContextOptionsBuilder<SqliteRecallDb>().UseSqlite(connection).Options, new ClinicScope { Id = clinic });
     private static CancellationToken TestContextToken => CancellationToken.None;
 

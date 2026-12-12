@@ -19,6 +19,8 @@ Open [the local console](http://127.0.0.1:5080) and choose **Use synthetic demo*
 5. Review the case timeline and analytics. To demonstrate a failure, simulate a failed contact or submit a reply with an incorrect external ID. Submit the same event ID again to demonstrate reply deduplication.
 6. In **Evaluation lab**, inspect classifier metrics and the confusion matrix. **Reset synthetic demo** replaces the clinic's synthetic cases and recreates the 100-case fixture. Audit history records the reset.
 
+The [scenario fixture](DEMO_SCENARIOS.md) records the expected results for all 100 cases and the test command that checks them.
+
 ## Build and recover
 
 - The source demo stores its database under `.run/recallos.db`. The extracted bundle uses `data/recallos.db`. Startup applies SQLite migrations before seeding the fixture.
