@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FlaskConical, Play, Plus } from "lucide-react";
 import {
   actions, date, intents, label, request, searchPath, useLoad,
@@ -200,32 +200,40 @@ function calendarDate(instant: number, timeZone: string) {
   return ["year", "month", "day"].map(part => parts.find(item => item.type === part)?.value).join("-");
 }
 
+type PolicyPreview = { eligiblePending: number; eligibleContact: number; escalated: number; firstAction: string; retryWindowMinutes: number };
+
 export function Policies({ staff }: { staff: Session }) {
   const policies = useLoad<Policy[]>("/api/policies");
   const [form, setForm] = useState(false);
-  const [preview, setPreview] = useState("");
-  const [draft, setDraft] = useState<Omit<Policy, "id" | "active" | "version">>();
+  const draftRevision = useRef(0);
+  const [reviewed, setReviewed] = useState<{
+    draft: Omit<Policy, "id" | "active" | "version">;
+    preview: PolicyPreview;
+  }>();
+  const invalidateReview = () => { draftRevision.current++; setReviewed(undefined); };
   return <><Heading title="Workflow policies" description="Configure case eligibility, approvals, retries, and escalation."
-    actions={staff.canAdmin && <Button kind="primary" onClick={() => { setDraft(undefined); setPreview(""); setForm(true); }}><Plus size={16} /> New policy version</Button>} />
+    actions={staff.canAdmin && <Button kind="primary" onClick={() => { invalidateReview(); setForm(true); }}><Plus size={16} /> New policy version</Button>} />
     <Panel title="Policy versions"><Load result={policies}>{items => <Table headers={["Policy", "Initial contact", "Retries", "Status"]}>{items.map(item => <tr key={item.id}>
       <td><strong>{item.name}</strong><small>Version {item.version}</small></td><td>{item.requireApproval ? "Staff approval" : "Simulated dispatch"}<small>{item.leadMinutes} minutes before due</small></td>
       <td>{item.maxAttempts} attempts · {item.retryMinutes} min base wait</td><td><Badge value={item.active ? "Active" : "Retained"} tone={item.active ? "green" : "slate"} /></td>
     </tr>)}</Table>}</Load></Panel>
-    {form && <Modal title="New policy version" onClose={() => setForm(false)}>
-      <Form submit="Preview policy" onSubmit={async values => {
+    {form && <Modal title="New policy version" onClose={() => { invalidateReview(); setForm(false); }}>
+      <div onChange={invalidateReview}><Form submit="Preview policy" onSubmit={async values => {
+        const revision = draftRevision.current;
         const current = { name: value(values, "name"), leadMinutes: Number(value(values, "lead")), retryMinutes: Number(value(values, "retry")),
           maxAttempts: Number(value(values, "max")), requireApproval: flag(values, "approve"), escalateOnFailure: flag(values, "escalate") };
-        const outcome = await request<{ eligiblePending: number; firstAction: string }>("/api/policies/preview", "POST", current);
-        setDraft(current); setPreview(`${outcome.eligiblePending} pending cases would meet the time window. First action: ${outcome.firstAction}.`);
+        const preview = await request<PolicyPreview>("/api/policies/preview", "POST", current);
+        if (revision === draftRevision.current) setReviewed({ draft: current, preview });
       }}><Field title="Policy name"><input name="name" required /></Field><div className="field-grid">
         <Field title="Lead time (minutes)"><input type="number" name="lead" min={0} max={10080} defaultValue={0} required /></Field>
         <Field title="Retry interval (minutes)"><input type="number" name="retry" min={1} max={10080} defaultValue={1440} required /></Field>
       </div><Field title="Maximum attempts"><input type="number" name="max" min={1} max={10} defaultValue={3} required /></Field>
         <label className="checkbox"><input type="checkbox" name="approve" defaultChecked /> Require staff approval</label>
         <label className="checkbox"><input type="checkbox" name="escalate" defaultChecked /> Escalate failed final attempts</label>
-      </Form>
-      {draft && <Form submit="Activate previewed policy" onSubmit={async () => { await request("/api/policies", "POST", draft); setForm(false); policies.reload(); }}>
-        <p className="message">{preview} Cases already in progress retain their policy version.</p>
+      </Form></div>
+      {reviewed && <Form submit="Activate previewed policy" onSubmit={async () => { await request("/api/policies", "POST", reviewed.draft); setForm(false); policies.reload(); }}>
+        <p className="message">{reviewed.preview.eligiblePending} pending cases would enter the time window. For {reviewed.preview.eligibleContact}, the first action would be to {reviewed.preview.firstAction.toLowerCase()}.
+          {" "}{reviewed.preview.escalated} would escalate. The retry window spans {reviewed.preview.retryWindowMinutes} minutes. Existing cases retain their policy version.</p>
       </Form>}
     </Modal>}</>;
 }

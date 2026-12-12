@@ -55,6 +55,8 @@ The baseline classifier handles administrative replies and routes uncertain, uns
 
 Unmatched responses stay in the inbox until staff confirm the patient and case. Coordinating staff can assign them for investigation before a match. Only a linked case can receive an approved action. A reported completion opens a verification task and requires a separate outcome decision. Assignment, linking, and review check for stale writes, and the decision and resulting case work commit together.
 
+A policy preview evaluates pending, unpaused cases against the draft's lead time, attempt limit, clinic setting, consent, and contact details. It estimates the first action and the cumulative wait from the first to the last allowed attempt. Previewing performs no writes. Activation applies a new version to new cases. Existing cases keep their version when edited or recovered. On a failed final attempt, the pinned policy either escalates the case or creates a staff review task and stops automatic retries.
+
 ## Assumptions to verify
 
 - Verify tenant scope and migration integrity with two synthetic clinics and two organizations during the platform and identity work.

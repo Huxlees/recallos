@@ -60,7 +60,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
             await Alert(followUp.ClinicId, followUp.Id, "Overdue", followUp.Id.ToString(), "Follow-up is overdue", token);
         try
         {
-            if (!Eligible(followUp, clinic, channel))
+            if (!CanContact(followUp.Patient, clinic, channel))
                 Escalate(followUp, "Consent, contact details, or clinic messaging settings require review.", actor, correlation);
             else if (followUp.AttemptCount >= followUp.Policy.MaxAttempts)
                 Escalate(followUp, "The policy's contact attempts were exhausted.", actor, correlation);
@@ -83,7 +83,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         }
     }
 
-    private static bool IsConcurrentWrite(Exception error) =>
+    internal static bool IsConcurrentWrite(Exception error) =>
         error is DbUpdateConcurrencyException ||
         error.GetBaseException() is PostgresException
         { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected };
@@ -128,7 +128,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
             throw new DomainError("The policy's attempt limit has been reached.", 409);
 
         var clinic = await db.Clinics.SingleAsync(item => item.Id == followUp.ClinicId, token);
-        if (!Eligible(followUp, clinic, channel))
+        if (!CanContact(followUp.Patient, clinic, channel))
             throw new DomainError("Clinic settings, consent, contact preference, or contact details prevent this attempt.", 409);
         return clinic;
     }
@@ -343,9 +343,8 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
 
     private void SetUpdated(FollowUp followUp) => followUp.UpdatedAt = Now;
 
-    private static bool Eligible(FollowUp followUp, Clinic clinic, Channel channel) =>
-        clinic.OutreachEnabled && followUp.Patient.Consent && channel == followUp.Patient.PreferredChannel &&
-        Rules.ContactValid(followUp.Patient, channel);
+    internal static bool CanContact(Patient patient, Clinic clinic, Channel channel) =>
+        clinic.OutreachEnabled && patient.Consent && channel == patient.PreferredChannel && Rules.ContactValid(patient, channel);
 
     private async Task<string> RenderContactAsync(FollowUp followUp, Clinic clinic, Channel channel, CancellationToken token)
     {
@@ -376,8 +375,17 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         db.Attempts.Add(attempt);
         Audit(followUp.ClinicId, followUp.Id, actor, correlation, "Contact attempt recorded", attempt.Id.ToString(), attempt.Delivery.ToString());
         var failed = attempt.Delivery == DeliveryStatus.SimulatedFailed;
-        if (failed && attempt.Number >= followUp.Policy.MaxAttempts && followUp.Policy.EscalateOnFailure)
-            Escalate(followUp, "Simulated delivery failed and attempts were exhausted.", actor, correlation);
+        if (failed && attempt.Number >= followUp.Policy.MaxAttempts)
+        {
+            const string reason = "Simulated delivery failed and attempts were exhausted.";
+            if (followUp.Policy.EscalateOnFailure)
+                Escalate(followUp, reason, actor, correlation);
+            else
+            {
+                AddTask(followUp, "Review failed contact", reason, false);
+                Move(followUp, CaseState.NeedsReview, null, "Contact needs review", actor, correlation, reason);
+            }
+        }
         else
             Move(followUp, failed ? CaseState.Pending : CaseState.AwaitingResponse,
                 Now + Rules.Minutes(followUp.Policy.RetryMinutes * attempt.Number), "Recovery action scheduled", actor, correlation,

@@ -362,11 +362,22 @@ public static class OperationsEndpoints
     {
         StaffSession.From(context).Admin();
         ValidatePolicy(form);
-        var now = Rules.Now(clock);
-        var eligible = await db.FollowUps.CountAsync(item => item.State == CaseState.Pending && !item.Paused &&
-            item.DueAt <= now + Rules.Minutes(form.LeadMinutes), token);
-        return new { eligiblePending = eligible, retryWindowMinutes = form.RetryMinutes * form.MaxAttempts,
-            firstAction = form.RequireApproval ? "Request staff approval" : "Record simulated attempt", existingPoliciesRetained = true };
+        var clinic = await db.Clinics.AsNoTracking().SingleAsync(token);
+        var threshold = Rules.Now(clock) + Rules.Minutes(form.LeadMinutes);
+        var candidates = await db.FollowUps.AsNoTracking()
+            .Where(item => item.State == CaseState.Pending && !item.Paused && item.DueAt <= threshold)
+            .Select(item => new { item.AttemptCount, item.Patient }).ToListAsync(token);
+        var canContact = candidates.Count(item => item.AttemptCount < form.MaxAttempts &&
+            RecoveryService.CanContact(item.Patient, clinic, item.Patient.PreferredChannel));
+        return new
+        {
+            eligiblePending = candidates.Count,
+            eligibleContact = canContact,
+            escalated = candidates.Count - canContact,
+            retryWindowMinutes = form.RetryMinutes * form.MaxAttempts * (form.MaxAttempts - 1) / 2,
+            firstAction = form.RequireApproval ? "Request staff approval" : "Record a simulated attempt",
+            existingPoliciesRetained = true
+        };
     }
 
     private static async Task<WorkflowPolicy> ActivatePolicy(PolicyForm form, HttpContext context, RecallDb db, RecoveryService recovery,
@@ -375,22 +386,29 @@ public static class OperationsEndpoints
         var actor = StaffSession.From(context);
         actor.Admin();
         ValidatePolicy(form);
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
-        var policies = await db.Policies.ToListAsync(token);
-        foreach (var previous in policies.Where(item => item.Active))
-            previous.Active = false;
-        var policy = new WorkflowPolicy
+        try
         {
-            ClinicId = actor.ClinicId, Name = Rules.Text(form.Name, "Policy name", 120), Active = true,
-            Version = policies.Select(item => item.Version).DefaultIfEmpty().Max() + 1, CreatedAt = Rules.Now(clock),
-            RequireApproval = form.RequireApproval, EscalateOnFailure = form.EscalateOnFailure, LeadMinutes = form.LeadMinutes,
-            RetryMinutes = form.RetryMinutes, MaxAttempts = form.MaxAttempts
-        };
-        db.Policies.Add(policy);
-        recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, "Policy activated", policy.Id.ToString(), $"Version {policy.Version}.");
-        await db.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
-        return policy;
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, token);
+            var policies = await db.Policies.ToListAsync(token);
+            foreach (var previous in policies.Where(item => item.Active))
+                previous.Active = false;
+            var policy = new WorkflowPolicy
+            {
+                ClinicId = actor.ClinicId, Name = Rules.Text(form.Name, "Policy name", 120), Active = true,
+                Version = policies.Select(item => item.Version).DefaultIfEmpty().Max() + 1, CreatedAt = Rules.Now(clock),
+                RequireApproval = form.RequireApproval, EscalateOnFailure = form.EscalateOnFailure, LeadMinutes = form.LeadMinutes,
+                RetryMinutes = form.RetryMinutes, MaxAttempts = form.MaxAttempts
+            };
+            db.Policies.Add(policy);
+            recovery.Audit(actor.ClinicId, null, actor.Name, actor.CorrelationId, "Policy activated", policy.Id.ToString(), $"Version {policy.Version}.");
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+            return policy;
+        }
+        catch (Exception error) when (RecoveryService.IsConcurrentWrite(error))
+        {
+            throw new DomainError("Another administrator activated a policy. Refresh the policy history and retry.", 409);
+        }
     }
 
     private static async Task<Clinic> SaveSettings(ClinicForm form, HttpContext context, RecallDb db, RecoveryService recovery, CancellationToken token)
