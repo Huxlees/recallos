@@ -11,6 +11,20 @@ jobs:
   verify:
     # The locked Playwright release supports Chromium on Ubuntu 24.04.
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: recallos_fixture
+          POSTGRES_USER: recallos
+          POSTGRES_PASSWORD: recallos_local_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U recallos -d recallos_fixture"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -34,6 +48,11 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run browser tests against fresh SQLite
         shell: pwsh
-        run: ./scripts/test-browser.ps1 -SkipBuild
+        run: ./scripts/test-browser.ps1 -SkipBuild -VerifyDemoBoundary
+      - name: Run browser tests against fresh PostgreSQL
+        shell: pwsh
+        env:
+          RECALLOS_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Database=recallos_fixture;Username=recallos;Password=recallos_local_fixture
+        run: ./scripts/test-browser.ps1 -SkipBuild -UsePostgres -Port 5082
       - name: Build demo container
         run: docker compose build
