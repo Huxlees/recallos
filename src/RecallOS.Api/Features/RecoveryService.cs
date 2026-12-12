@@ -181,10 +181,10 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         if (reply.ReviewedAt is not null)
             throw new DomainError("This reply has already been reviewed.", 409);
         var reason = Rules.Text(form.Note, "Review note", 1000);
-        var followUp = reply.CaseId is { } caseId ? await FindCase(caseId, token) : null;
-        if (followUp is null && form.Action != ReviewAction.Escalate)
-            throw new DomainError("Confirm the patient match before selecting this action.");
-        if (followUp is { State: CaseState.Closed or CaseState.Cancelled } && form.Action != ReviewAction.OptOut)
+        if (reply.CaseId is not { } caseId)
+            throw new DomainError("Confirm the patient match before approving an action.");
+        var followUp = await FindCase(caseId, token);
+        if (CaseTransitions.IsTerminal(followUp.State) && form.Action != ReviewAction.OptOut)
             throw new DomainError("Only a contact opt-out can modify a closed case's patient record.", 409);
 
         reply.ReviewedAt = Now;
@@ -192,31 +192,34 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         reply.ApprovedAction = form.Action;
         reply.ReviewedIntent = form.Intent;
         reply.ReviewNote = reason;
-        if (followUp is not null)
+        switch (form.Action)
         {
-            switch (form.Action)
-            {
-                case ReviewAction.OptOut:
-                    followUp.Patient.Consent = false;
-                    followUp.Patient.UpdatedAt = Now;
-                    if (followUp.State is not (CaseState.Closed or CaseState.Cancelled))
-                        Escalate(followUp, "Contact consent was withdrawn. Verify an appropriate outcome.", actor.Name, actor.CorrelationId);
-                    break;
-                case ReviewAction.Callback:
-                case ReviewAction.Reschedule:
-                    AddTask(followUp, form.Action == ReviewAction.Callback ? "Schedule callback" : "Reschedule appointment",
-                        reason, false);
-                    SetUpdated(followUp);
-                    break;
-                case ReviewAction.Escalate:
-                    Escalate(followUp, reason, actor.Name, actor.CorrelationId);
-                    break;
-                default:
-                    SetUpdated(followUp);
-                    break;
-            }
+            case ReviewAction.OptOut:
+                followUp.Patient.Consent = false;
+                followUp.Patient.UpdatedAt = Now;
+                if (!CaseTransitions.IsTerminal(followUp.State))
+                    Escalate(followUp, "Contact consent was withdrawn. Verify an appropriate outcome.", actor.Name, actor.CorrelationId);
+                break;
+            case ReviewAction.Callback:
+                AddTask(followUp, "Schedule callback", reason, false);
+                SetUpdated(followUp);
+                break;
+            case ReviewAction.Reschedule:
+                AddTask(followUp, "Reschedule appointment", reason, false);
+                SetUpdated(followUp);
+                break;
+            case ReviewAction.VerifyOutcome:
+                AddTask(followUp, "Verify reported completion", reason, false);
+                SetUpdated(followUp);
+                break;
+            case ReviewAction.Escalate:
+                Escalate(followUp, reason, actor.Name, actor.CorrelationId);
+                break;
+            case ReviewAction.Acknowledge:
+                SetUpdated(followUp);
+                break;
         }
-        Audit(actor.ClinicId, followUp?.Id, actor.Name, actor.CorrelationId, "Reply reviewed", reply.Id.ToString(),
+        Audit(actor.ClinicId, followUp.Id, actor.Name, actor.CorrelationId, "Reply reviewed", reply.Id.ToString(),
             $"{form.Intent} · {form.Action}");
         try
         {

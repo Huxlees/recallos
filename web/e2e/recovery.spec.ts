@@ -29,10 +29,26 @@ test("staff can verify a case after simulated outreach and a reply", async ({ pa
   await page.getByLabel("Contact consent granted").check();
   await page.getByRole("button", { name: "Create patient" }).click();
   await expect(page.getByRole("heading", { name: "Browser Sample Patient" })).toBeVisible();
-  await page.getByRole("link", { name: "New follow-up" }).click();
+  const patientId = page.url().slice(page.url().lastIndexOf("/") + 1);
+  let releasePatients = () => {};
+  const patientLookups = new Promise<void>(resolve => { releasePatients = resolve; });
+  const patientRoute = (url: URL) => url.pathname === "/api/patients" || url.pathname === `/api/patients/${patientId}`;
+  await page.route(patientRoute, async route => {
+    await patientLookups;
+    await route.continue();
+  });
+  const createFollowUp = page.getByRole("button", { name: "Create follow-up" });
+  try {
+    await page.getByRole("link", { name: "New follow-up" }).click();
+    await expect(createFollowUp).toBeDisabled();
+  } finally {
+    releasePatients();
+  }
+  await expect(page.getByRole("combobox", { name: "Patient", exact: true })).toHaveValue(patientId);
+  await page.unroute(patientRoute);
   await page.getByLabel("Follow-up title").fill("Browser recovery case");
   await page.getByLabel("Due time (your local timezone)").fill(isoLocal(Date.now() - 72_000_000));
-  await page.getByRole("button", { name: "Create follow-up" }).click();
+  await createFollowUp.click();
   await expect(page.getByRole("heading", { name: "Browser recovery case" })).toBeVisible();
   const caseUrl = page.url();
   await page.getByRole("button", { name: "Request contact" }).click();

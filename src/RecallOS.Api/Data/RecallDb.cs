@@ -63,6 +63,9 @@ public abstract class RecallDb(DbContextOptions options, ClinicScope scope)
         model.Entity<ContactAttempt>().HasIndex(item => new { item.ClinicId, item.OperationKey }).IsUnique();
         model.Entity<ContactAttempt>().HasIndex(item => new { item.ClinicId, item.CaseId, item.Number }).IsUnique();
         model.Entity<PatientReply>().HasIndex(item => new { item.ClinicId, item.ExternalEventId }).IsUnique();
+        model.Entity<PatientReply>().Property(item => item.CaseId).IsConcurrencyToken();
+        model.Entity<PatientReply>().Property(item => item.AssigneeId).IsConcurrencyToken();
+        model.Entity<PatientReply>().Property(item => item.ReviewedAt).IsConcurrencyToken();
         model.Entity<WorkTask>().HasIndex(item => new { item.ClinicId, item.Escalated, item.ResolvedAt });
         model.Entity<Appointment>().HasIndex(item => new { item.ClinicId, item.StaffId, item.StartsAt });
         model.Entity<VerifiedOutcome>().HasIndex(item => new { item.ClinicId, item.CaseId }).IsUnique();

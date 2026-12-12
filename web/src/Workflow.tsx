@@ -27,11 +27,14 @@ export function Inbox({ staff, params }: { staff: Session; params: URLSearchPara
         {intents.map(intent => <option key={intent} value={intent}>{label(intent)}</option>)}</select>
       <label className="checkbox"><input type="checkbox" checked={pending} onChange={event => { setPending(event.target.checked); setPage(1); }} /> Awaiting review</label>
       <label className="checkbox"><input type="checkbox" checked={lowConfidence} onChange={event => { setLowConfidence(event.target.checked); setPage(1); }} /> Low confidence</label>
-    </div><Load result={replies}>{data => <>{data.items.length ? <Table headers={["Reply", "Suggested intent", "Confidence", "Review"]}>{data.items.map(item => <tr key={item.id}>
+    </div><Load result={replies}>{data => <>{data.items.length ? <Table headers={["Reply", "Classifier suggestion", "Owner", "Review"]}>{data.items.map(item => <tr key={item.id}>
       <td><strong>{item.body}</strong><small>{date(item.receivedAt, staff.timeZone, true)} · {item.caseId ? <a href={`#/cases/${item.caseId}`}>Open case</a> : "Unmatched patient"}</small></td>
-      <td><Badge value={item.reviewedIntent ?? item.intent} tone="violet" /></td><td>{item.confidence}%</td>
-      <td>{item.reviewedAt ? <Badge value="Reviewed" tone="green" /> : <div className="small-actions">
-        <Button onClick={() => { select(item); setMode("review"); }}>Review</Button><Button onClick={() => { select(item); setMode("assign"); }}>Assign</Button>
+      <td><Badge value={item.intent} tone="violet" /><small>{item.confidence}% confidence · {label(item.suggestedAction)}</small></td>
+      <td>{item.assigneeId ? staffList.data?.find(member => member.id === item.assigneeId)?.displayName ?? "Assigned" : "Unassigned"}</td>
+      <td>{item.reviewedAt ? <><Badge value="Reviewed" tone="green" /><small>{label(item.reviewedIntent ?? item.intent)} · {label(item.approvedAction ?? "Reviewed")}</small>
+        <small>{item.reviewedBy} · {date(item.reviewedAt, staff.timeZone, true)}</small><small>{item.reviewNote}</small></> : <div className="small-actions">
+        {item.caseId && <Button onClick={() => { select(item); setMode("review"); }}>Review</Button>}
+        <Button onClick={() => { select(item); setMode("assign"); }}>Assign</Button>
         {!item.caseId && <Button onClick={() => { select(item); setMode("match"); }}>Match patient</Button>}</div>}</td>
     </tr>)}</Table> : <Empty text="No replies match this view." />}<Pagination result={data} onPage={setPage} /></>}</Load></Panel>
     {mode && <Modal title={{ simulate: "Simulate patient reply", assign: "Assign response", review: "Review response", match: "Match patient" }[mode]} onClose={() => setMode(null)}>
@@ -50,13 +53,13 @@ export function Inbox({ staff, params }: { staff: Session; params: URLSearchPara
           <Field title="Match reason"><textarea name="reason" maxLength={300} required /></Field></Form>
           : mode === "assign" ? <Form submit="Assign response" onSubmit={async form => {
           await request(`/api/replies/${selected.id}/assign`, "POST", { staffId: value(form, "staff") }); close();
-        }}><StaffSelect staff={staffList.data ?? []} initial={selected.assigneeId ?? ""} required /></Form>
+        }}><Load result={staffList}>{members => <StaffSelect staff={members.filter(member => member.enabled && member.canCoordinate)} initial={selected.assigneeId ?? ""} required />}</Load></Form>
           : <Form submit="Record review" onSubmit={async form => {
             await request(`/api/replies/${selected.id}/review`, "POST", { intent: value(form, "intent"), action: value(form, "action"), note: value(form, "note") });
             setMessage("Response review recorded."); close();
           }}><blockquote>{selected.body}</blockquote><p>{selected.explanation} {selected.explicitDate && `Date mentioned: ${selected.explicitDate}`}</p>
             <div className="field-grid"><Field title="Reviewed intent"><Select name="intent" values={intents} initial={selected.intent} /></Field>
-              <Field title="Approved action"><Select name="action" values={selected.caseId ? actions : ["Escalate"]} initial={selected.caseId ? selected.suggestedAction : "Escalate"} /></Field></div>
+              <Field title="Approved action"><Select name="action" values={actions} initial={selected.suggestedAction} /></Field></div>
             <Field title="Review note"><textarea name="note" required maxLength={1000} /></Field></Form>)}
     </Modal>}</>;
 }

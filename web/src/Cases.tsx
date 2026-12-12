@@ -96,7 +96,9 @@ function FollowUpForm({ current, patientId, done }: { current?: CaseDetailsData[
   const patients = useLoad<Page<Patient>>(current ? null : searchPath("/api/patients", { q: search }));
   const staff = useLoad<Staff[]>("/api/staff");
   const chosen = current?.patient ?? person.data?.patient;
-  return <Form submit={current ? "Save changes" : "Create follow-up"} onSubmit={async data => {
+  const patientOptions = patients.data?.items.filter(item => item.id !== chosen?.id) ?? [];
+  const hasSelection = selectedPatient === chosen?.id || patientOptions.some(item => item.id === selectedPatient);
+  return <Form submit={current ? "Save changes" : "Create follow-up"} disabled={!current && !hasSelection} onSubmit={async data => {
     const result = await request<{ id: string }>(current ? `/api/cases/${current.id}` : "/api/cases", current ? "PUT" : "POST",
       { patientId: current?.patientId ?? (value(data, "patient") || patientId), title: value(data, "title"),
         category: value(data, "category"), priority: value(data, "priority"), assigneeId: value(data, "staff") || null, version: current?.version,
@@ -105,9 +107,10 @@ function FollowUpForm({ current, patientId, done }: { current?: CaseDetailsData[
   }}>
     {current ? <Field title="Patient"><input value={current.patient.name} readOnly /></Field> : <>
       <Field title="Find patient"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or external ID" /></Field>
+      <Load<unknown> result={patientId && !chosen ? person : patients}>{() => null}</Load>
       <Field title="Patient"><select name="patient" value={selectedPatient} onChange={event => setSelectedPatient(event.target.value)} required>
         <option value="">Choose a patient</option>{chosen && <option value={chosen.id}>{chosen.name} · {chosen.externalId}</option>}
-        {patients.data?.items.filter(item => item.id !== chosen?.id).map(item => <option key={item.id} value={item.id}>{item.name} · {item.externalId}</option>)}
+        {patientOptions.map(item => <option key={item.id} value={item.id}>{item.name} · {item.externalId}</option>)}
       </select></Field></>}
     <Field title="Follow-up title"><input name="title" maxLength={160} required defaultValue={current?.title} /></Field>
     <div className="field-grid"><Field title="Category"><Select name="category" values={categories} initial={current?.category} /></Field>

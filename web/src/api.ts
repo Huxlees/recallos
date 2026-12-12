@@ -9,7 +9,7 @@ export type CaseRow = {
   id: string; patientId: string; patient: string; externalId: string; title: string; category: string; state: string; priority: string;
   dueAt: number; paused: boolean; assigneeId: string | null; attemptCount: number;
 };
-export type Staff = { id: string; displayName: string; clinicRole: string; enabled: boolean; email: string | null };
+export type Staff = { id: string; displayName: string; clinicRole: string; enabled: boolean; canCoordinate: boolean; email: string | null };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
 export type Metric = { label: string; count: number };
 export type Report = {
@@ -27,7 +27,7 @@ export type Task = {
 export type Reply = {
   id: string; caseId: string | null; body: string; intent: string; confidence: number; explanation: string;
   explicitDate: string | null; suggestedAction: string; approvedAction: string | null; reviewedIntent: string | null;
-  assigneeId: string | null; receivedAt: number; reviewedAt: number | null; reviewNote: string | null;
+  assigneeId: string | null; receivedAt: number; reviewedAt: number | null; reviewedBy: string | null; reviewNote: string | null;
 };
 export type Attempt = { id: string; caseId: string; number: number; channel: string; delivery: string; approvedBy: string; createdAt: number; body?: string };
 export type Policy = {

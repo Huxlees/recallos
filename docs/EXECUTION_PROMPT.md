@@ -28,3 +28,5 @@ Treat each numbered roadmap prompt (00–27) as a Git checkpoint. At the last pr
 - Reuse a fresh migrated SQLite fixture for browser verification. Prefer exact accessibility roles and names for browser selectors. Verify a release ZIP with its extracted application, runtime, static assets, and evidence before delivery.
 - Verify concurrency on both database providers. EF can wrap PostgreSQL serialization failures, so classify the base database exception after the transaction is disposed and rerun against a fresh disposable fixture.
 - Keep normal login throttling in place as the browser suite grows. The disposable synthetic test host enables a higher bounded login burst for suites that exercise several roles in one minute.
+- For an inbox decision, assert the persisted follow-up work or outcome boundary as well as the reply and audit records. An unmatched reply remains visible for matching and investigation.
+- Exercise restart recovery by stopping an owned process with durable work queued. Reuse the same disposable database and key directory, verify that the restarted worker consumes the work once, and report the observed environment and workload.

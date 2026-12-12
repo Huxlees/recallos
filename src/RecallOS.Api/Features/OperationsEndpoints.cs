@@ -50,7 +50,8 @@ public static class OperationsEndpoints
             actor.CaseAccess();
             return await db.Users.AsNoTracking().Where(item => item.Enabled || StaffRoles.CanAdmin(actor.Role))
                 .OrderBy(item => item.DisplayName).Select(item => new
-                { item.Id, item.DisplayName, item.ClinicRole, item.Enabled, Email = StaffRoles.CanAdmin(actor.Role) ? item.Email : null })
+                { item.Id, item.DisplayName, item.ClinicRole, item.Enabled, CanCoordinate = StaffRoles.CanCoordinate(item.ClinicRole),
+                    Email = StaffRoles.CanAdmin(actor.Role) ? item.Email : null })
                 .ToListAsync(token);
         });
         api.MapPost("/staff", CreateStaff);
@@ -106,9 +107,12 @@ public static class OperationsEndpoints
             var reply = await db.Replies.SingleOrDefaultAsync(item => item.Id == id, token) ?? throw new DomainError("Reply was not found.", 404);
             if (reply.ReviewedAt is not null)
                 throw new DomainError("This response review is complete.", 409);
-            await RequireStaff(db, form.StaffId, token);
+            var owner = await db.Users.SingleOrDefaultAsync(item => item.Id == form.StaffId && item.Enabled, token);
+            if (owner is null || !StaffRoles.CanCoordinate(owner.ClinicRole))
+                throw new DomainError("Choose an active reviewer or coordinator from this clinic.");
             reply.AssigneeId = form.StaffId;
-            recovery.Audit(actor.ClinicId, reply.CaseId, actor.Name, actor.CorrelationId, "Reply assigned", id.ToString(), "Staff assignment updated.");
+            recovery.Audit(actor.ClinicId, reply.CaseId, actor.Name, actor.CorrelationId, "Reply assigned", id.ToString(),
+                $"Assigned to {owner.DisplayName}.");
             await db.SaveChangesAsync(token);
             return reply;
         });
@@ -127,7 +131,7 @@ public static class OperationsEndpoints
                 throw new DomainError("The selected case does not belong to the confirmed patient.", 409);
             var reason = Rules.Text(form.Reason, "Match reason", 300);
             reply.CaseId = followUp.Id;
-            reply.AssigneeId = followUp.AssigneeId;
+            reply.AssigneeId ??= followUp.AssigneeId;
             recovery.Audit(actor.ClinicId, followUp.Id, actor.Name, actor.CorrelationId, "Reply matched", id.ToString(), reason);
             if (followUp.State is not (CaseState.Closed or CaseState.Cancelled))
                 recovery.Move(followUp, CaseState.NeedsReview, null, "Review requested", actor.Name, actor.CorrelationId, "Staff confirmed the patient match.");

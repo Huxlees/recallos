@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, Bell, CalendarDays, ChartNoAxesColumn, ChevronDown, CircleHelp, ClipboardList, FlaskConical, History,
   Inbox as InboxIcon, LayoutDashboard, LogOut, Mail, Menu, Network, Settings as SettingsIcon, ShieldCheck, SlidersHorizontal,
@@ -36,6 +36,7 @@ function Root() {
   const [staff, setStaff] = useState<Session | null | undefined>();
   const [error, setError] = useState("");
   const [route, setRoute] = useState(location.hash.slice(1) || "/");
+  const lastRoute = useRef(route);
   const [menu, setMenu] = useState(false);
   const [account, setAccount] = useState(false);
   const [alerts, setAlerts] = useState(false);
@@ -57,6 +58,12 @@ function Root() {
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
+
+  useEffect(() => {
+    if (lastRoute.current === route) return;
+    lastRoute.current = route;
+    if (staff) document.getElementById("main-content")?.focus();
+  }, [route, staff]);
 
   if (staff === undefined) return <div className="launch" role="status"><Brand /> Loading workspace</div>;
   if (staff === null) return <Login setStaff={setStaff} error={error} />;

@@ -53,6 +53,8 @@ The approval dialog loads a draft from `GET /api/cases/{id}/contact-preview` and
 
 The baseline classifier handles administrative replies and routes uncertain, unsupported, or multi-intent text to staff. The optional provider contract validates confidence, intent-to-action mappings, and explicitly stated dates. Missing, unavailable, or malformed provider results use the baseline. Conflicting or low-confidence suggestions require staff review. The benchmark measures the baseline independently of optional providers.
 
+Unmatched responses stay in the inbox until staff confirm the patient and case. Coordinating staff can assign them for investigation before a match. Only a linked case can receive an approved action. A reported completion opens a verification task and requires a separate outcome decision. Assignment, linking, and review check for stale writes, and the decision and resulting case work commit together.
+
 ## Assumptions to verify
 
 - Verify tenant scope and migration integrity with two synthetic clinics and two organizations during the platform and identity work.
