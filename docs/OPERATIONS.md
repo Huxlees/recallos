@@ -12,4 +12,4 @@ Alerts are retained for overdue work, replies awaiting review, and recovery fail
 
 `GET /health/live` indicates that the web process can respond. `GET /health/ready` verifies the database and the enabled worker. A manually operated demo reports the automatic worker as disabled. The Recovery Automation screen shows the worker state, last successful cycle, case failure count, and workflow history for the signed-in clinic.
 
-A case with a recoverable configuration error records a failure, keeps one alert, and schedules its next check. Repeated failures route to escalation after the worker threshold. Process restart preserves the scheduled case and attempt history.
+A case with a recoverable configuration error records a failure, keeps one alert, and schedules its next check. Repeated failures route to escalation after the worker threshold. Process restart preserves the scheduled case and attempt history. [Restart and latency evidence](RESTART_AND_LATENCY.md)
