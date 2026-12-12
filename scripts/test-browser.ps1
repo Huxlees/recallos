@@ -3,7 +3,8 @@ param(
     [int] $Port = 5081,
     [switch] $SkipBuild,
     [switch] $UsePostgres,
-    [switch] $VerifyDemoBoundary
+    [switch] $VerifyDemoBoundary,
+    [string] $TestName
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,7 +77,9 @@ try {
     if (-not $ready) { throw 'The local test host did not become ready.' }
     Push-Location $web
     try {
-        & $npmCommand run test:e2e
+        $browserCommand = @('run', 'test:e2e')
+        if ($TestName) { $browserCommand += @('--', '--grep', $TestName) }
+        & $npmCommand @browserCommand
         if ($LASTEXITCODE -ne 0) { throw 'Browser tests failed.' }
     } finally {
         Pop-Location
