@@ -1,10 +1,18 @@
-param([switch] $SkipWebBuild, [switch] $BundleWindowsRuntime)
+param(
+    [switch] $SkipWebBuild,
+    [switch] $BundleWindowsRuntime,
+    [ValidatePattern('^[0-9a-f]{40}$')] [string] $SourceRevision
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $toolDirectory = Join-Path $root '.tooling'
 $sdk = Join-Path $toolDirectory 'dotnet/dotnet.exe'
 $dotnetCommand = if (Test-Path -LiteralPath $sdk) { $sdk } else { (Get-Command dotnet).Source }
+if (-not $SourceRevision -and (Test-Path -LiteralPath (Join-Path $root '.git'))) {
+    $SourceRevision = (git -C $root rev-parse --verify HEAD).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Could not identify the package source revision.' }
+}
 $env:DOTNET_CLI_HOME = Join-Path $toolDirectory 'cli'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
@@ -48,6 +56,22 @@ if ($BundleWindowsRuntime) {
     }
 }
 
+$files = @(Get-ChildItem -LiteralPath $bundle -Recurse -File | Sort-Object FullName | ForEach-Object {
+    [ordered]@{
+        path = [IO.Path]::GetRelativePath($bundle, $_.FullName).Replace([char]92, [char]47)
+        bytes = $_.Length
+        sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+})
+[ordered]@{
+    formatVersion = 1
+    sourceRevision = $SourceRevision
+    runtime = if ($BundleWindowsRuntime) { 'Windows x64 .NET and ASP.NET Core 10.0.16' } else { 'Requires compatible .NET 10 runtime' }
+    files = $files
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $bundle 'manifest.json') -Encoding utf8
+
 $zip = "$bundle.zip"
 Compress-Archive -LiteralPath $bundle -DestinationPath $zip
-Get-FileHash -LiteralPath $zip -Algorithm SHA256 | Select-Object Path,Hash
+$checksum = Get-FileHash -LiteralPath $zip -Algorithm SHA256
+($checksum.Hash.ToLowerInvariant() + '  ' + (Split-Path -Leaf $zip)) | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+$checksum | Select-Object Path, Hash

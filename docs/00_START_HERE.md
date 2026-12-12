@@ -14,7 +14,7 @@ Start with the [demo guide](DEMO_GUIDE.md) for the runnable synthetic applicatio
 | Git | CLI available and local branch initialized as `main` | Record prompt checkpoints and verify them on the authorized Git remote |
 | .NET | Default SDK 9.0.302. Workspace SDK 10.0.404 and ASP.NET Core runtime 10.0.16 installed | Use the workspace-local SDK and the patched runtime for builds and tests |
 | Node and npm | Node 22.12.0 and npm 11.6.2 present | Select versions compatible with the locked web dependencies during platform setup |
-| Docker | CLI found | Verify daemon, build, and Compose during platform setup |
-| Ollama | Hardware capability and wrapper choice pending | Optional local comparison after validating the baseline classifier |
+| Docker | Engine 29.4.3 built and ran the local Linux container | Validate readiness and backup and restore with the documented commands |
+| Classifier | Deterministic baseline with a reproducible 100-reply evaluation | An optional model uses the same review and validation contract |
 
 The product owner's RecallOS execution brief informed the proposed architecture and acceptance criteria in this workspace.

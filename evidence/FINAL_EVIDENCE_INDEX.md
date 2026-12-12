@@ -13,6 +13,7 @@ RecallOS demonstrates the outpatient recovery workflow from due detection throug
 | Security | [Review and remediation](../docs/SECURITY_REVIEW.md) |
 | Release scope | [Requirements audit](../docs/RELEASE_AUDIT.md) |
 | Judging | [Brief-based judging review and organizer information needed](../docs/RUBRIC_REVIEW.md) |
+| Submission package | [Reviewer walkthrough, archive contents, and integrity checks](../docs/SUBMISSION_PACKAGE.md) |
 | Run and recover | [Demo guide](../docs/DEMO_GUIDE.md), [container restore](../docs/CONTAINER_SETUP.md), and [restart and latency evidence](../docs/RESTART_AND_LATENCY.md) |
 
 The classifier results apply to the labeled synthetic fixture and baseline provider. The screenshots use a fresh synthetic clinic and show an appointment disposition. The organizer's published rubric is unverified.

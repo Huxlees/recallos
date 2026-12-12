@@ -6,7 +6,9 @@ The synthetic build runs locally with a deterministic classifier and simulated i
 
 ## Run the demo
 
-Use a .NET 10 SDK with ASP.NET Core runtime 10.0.16 or later in the .NET 10 series, Node.js 22.12 or later, and PowerShell 7. From the repository root:
+The extracted Windows x64 package runs with PowerShell 7 and its included .NET runtime. Open a terminal in the extracted folder and run `pwsh -File Start-RecallOS.ps1 -ManualRecovery`.
+
+For a source checkout, use a .NET 10 SDK with ASP.NET Core runtime 10.0.16 or later in the .NET 10 series, Node.js 22.12 or later, and PowerShell 7. Run these commands from the repository root.
 
 ```powershell
 dotnet restore src/RecallOS.Api/RecallOS.Api.csproj --locked-mode
@@ -35,6 +37,7 @@ pwsh -File scripts/test-browser.ps1
 | [Onboarding](docs/00_START_HERE.md) | Current status, reading order, and local tooling |
 | [Charter](docs/PROJECT_CHARTER.md) | Product goal, scope, and definition of done |
 | [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) | All 28 prompts, dependencies, and exit criteria |
-| [Requirements](docs/PRODUCT_REQUIREMENTS.md) | 30 requirements with planned verification |
+| [Requirements](docs/RELEASE_AUDIT.md) | Evidence for all 30 requirements |
 | [Architecture](docs/ARCHITECTURE.md) | System boundaries, workflow, persistence, and interfaces |
-| [Evidence](evidence/README.md) | Verification records and competition artifacts |
+| [Evidence](evidence/FINAL_EVIDENCE_INDEX.md) | Verification records and competition artifacts |
+| [Submission package](docs/SUBMISSION_PACKAGE.md) | Reviewer walkthrough, contents, and integrity checks |

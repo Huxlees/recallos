@@ -31,3 +31,5 @@ Treat each numbered roadmap prompt (00–27) as a Git checkpoint. At the last pr
 - For an inbox decision, assert the persisted follow-up work or outcome boundary as well as the reply and audit records. An unmatched reply remains visible for matching and investigation.
 - Exercise restart recovery by stopping an owned process with durable work queued. Reuse the same disposable database and key directory, verify that the restarted worker consumes the work once, and report the observed environment and workload.
 - Reconcile reporting and CSV exports against a fixture with known records. Match browser assertions to the case, booking, or owner created by the test so other synthetic records can coexist.
+- Finish the release rehearsal from the intended source revision. Verify archive and file checksums, start the extracted launcher, and check that its runtime, console assets, fresh database, and synthetic account work.
+- Record organizer criteria only from confirmed competition materials. When those are missing, keep the local package reproducible and state which judging requirements remain unverified.

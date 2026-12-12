@@ -38,6 +38,7 @@
 | 2026-12-12 | `prompt-24` | Closed the audit follow-ups. Tested one open escalation after a reply, one booking under competing requests, rollback after cancellation, positive attendance and cancellation records, and the template editor. Passed 42 xUnit, 3 Vitest, and 30 browser tests on each database. R07–R08, R10, R15, R17. | Preserved for a separate push after `prompt-23`. |
 | 2026-12-12 | `prompt-25` | Indexed product, architecture, Codex changes, tests, evaluation, security, container, restart, and walkthrough evidence. Regenerated two screenshots from the fresh single-case browser scenario and checked both images. | Preserved for a separate push after `prompt-24`. |
 | 2026-12-12 | `prompt-26` | Reviewed the candidate against the shared brief and linked the reviewer checks to recorded evidence. The official event identity, organizer rubric, deadline, and submission format remain unverified. The installed local-model CLI could not start its configured executable. R12–R13, R29. | Preserved for a separate push after `prompt-25`. |
+| 2026-12-12 | `prompt-27` | Prepared the reviewer walkthrough, runnable Windows package, source archive procedure, manifest, checksum, and extracted-launch verifier. The rehearsal verified the bundled runtime, web assets, local sign-in, and the fresh 100-case seed. | Preserved for a separate push after `prompt-26`. |
 
 Record a successful push with the timestamp, remote branch, and verified commit SHA. Reference the tag when writing evidence in the same commit as the checkpoint.
 
