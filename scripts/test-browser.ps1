@@ -2,7 +2,8 @@ param(
     [ValidateRange(1024, 65535)]
     [int] $Port = 5081,
     [switch] $SkipBuild,
-    [switch] $UsePostgres
+    [switch] $UsePostgres,
+    [switch] $VerifyDemoBoundary
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,5 +85,28 @@ try {
     Get-Content -LiteralPath $serverLog -Tail 30 -ErrorAction SilentlyContinue
     throw
 } finally {
-    if (-not $server.HasExited) { Stop-Process -Id $server.Id }
+    if (-not $server.HasExited) {
+        Stop-Process -Id $server.Id
+        $server.WaitForExit(5000) | Out-Null
+    }
+}
+
+if ($VerifyDemoBoundary) {
+    $env:RecallOS__DemoMode = 'false'
+    $processOptions.RedirectStandardOutput = Join-Path $runDirectory 'non-demo.log'
+    $processOptions.RedirectStandardError = Join-Path $runDirectory 'non-demo.stderr.log'
+    $nonDemo = Start-Process @processOptions
+    try {
+        if (-not $nonDemo.WaitForExit(12000) -or $nonDemo.ExitCode -ne 1) {
+            throw 'Non-demo startup did not reject the seeded database.'
+        }
+        $diagnostic = Get-Content -LiteralPath $processOptions.RedirectStandardError -Raw
+        if ($diagnostic -notmatch 'Enable demo mode or configure a separate database') {
+            throw 'Non-demo startup stopped for a reason other than the demo boundary.'
+        }
+        Write-Host 'Non-demo startup rejected the seeded synthetic database.'
+    } finally {
+        $env:RecallOS__DemoMode = 'true'
+        if (-not $nonDemo.HasExited) { Stop-Process -Id $nonDemo.Id }
+    }
 }

@@ -107,6 +107,12 @@ await using (var initialization = app.Services.CreateAsyncScope())
     if (demoMode)
         await DemoData.SeedAsync(db, initialization.ServiceProvider.GetRequiredService<UserManager<Staff>>(),
             initialization.ServiceProvider.GetRequiredService<TimeProvider>(), CancellationToken.None);
+    else if (await db.Clinics.AnyAsync(item => item.Id == DemoData.MainClinicId || item.Id == DemoData.OtherClinicId))
+    {
+        Console.Error.WriteLine("Enable demo mode or configure a separate database. This database contains seeded demonstration accounts.");
+        Environment.ExitCode = 1;
+        return;
+    }
 }
 
 app.Use(async (context, next) =>
