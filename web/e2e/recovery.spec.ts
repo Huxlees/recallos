@@ -89,7 +89,9 @@ test("staff can verify a case after simulated outreach and a reply", async ({ pa
   await expect(page.getByRole("heading", { name: "Staff calendar" })).toBeVisible();
   await page.getByRole("button", { name: "Next week" }).click();
   await page.getByRole("button", { name: "This week" }).click();
-  await expect(page.getByRole("table").getByRole("link", { name: "Callback" })).toBeVisible();
+  const bookedCase = page.getByRole("table").getByRole("link", { name: "Callback", exact: true })
+    .and(page.locator(`a[href="${new URL(caseUrl).hash}"]`));
+  await expect(bookedCase).toBeVisible();
   await page.goto(caseUrl);
   await page.getByRole("link", { name: "Browser Sample Patient" }).click();
   await expect(page.getByRole("heading", { name: "Patient timeline" })).toBeVisible();

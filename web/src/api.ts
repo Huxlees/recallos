@@ -14,8 +14,9 @@ export type Page<T> = { items: T[]; total: number; page: number; pageSize: numbe
 export type Metric = { label: string; count: number };
 export type Report = {
   total: number; active: number; overdue: number; dueSoon: number; pendingReview: number; escalations: number;
-  verified: number; recoveryRate: number; funnel: Metric[]; outcomes: Metric[]; workload: Metric[];
-  trend: { day: string; attempts: number; verified: number }[];
+  verified: number; overdueCohort: number; recoveredOverdue: number; recoveryRate: number;
+  funnel: Metric[]; outcomes: Metric[]; workload: Metric[];
+  trend: { day: string; date: string; attempts: number; verified: number }[];
 };
 export type Activity = { action: string; actor: string; at: number; caseId: string | null };
 export type Audit = Activity & { id: string; reason: string; fromState: string | null; toState: string | null; correlationId: string };

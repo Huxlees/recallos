@@ -41,7 +41,7 @@ public static class OperationsEndpoints
         {
             StaffSession.From(context).Admin();
             var report = await Reports.Build(db, clock, from, to, category, staff, token);
-            return Results.File(CsvData.Bytes([["Metric", "Count"], .. report.Funnel.Select(item => new[] { item.Label, item.Count.ToString() })]),
+            return Results.File(CsvData.Bytes(Reports.CsvRows(report)),
                 "text/csv; charset=utf-8", "recallos-operations.csv");
         });
         api.MapGet("/staff", async (HttpContext context, RecallDb db, CancellationToken token) =>
