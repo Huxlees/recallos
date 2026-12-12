@@ -120,7 +120,7 @@ public static class CaseEndpoints
                     recovery.Move(followUp, CaseState.Cancelled, null, "Case cancelled", actor.Name, actor.CorrelationId, reason);
                     break;
                 case "escalate":
-                    recovery.Escalate(followUp, reason, actor.Name, actor.CorrelationId);
+                    await recovery.EscalateAsync(followUp, reason, actor.Name, actor.CorrelationId, token);
                     break;
                 case "review-contact" when !followUp.Paused && followUp.State == CaseState.Pending:
                     recovery.Move(followUp, CaseState.ReadyForContact, null, "Manual contact requested", actor.Name, actor.CorrelationId, reason);

@@ -191,6 +191,30 @@ public sealed class RecoveryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StartingACallbackAllowsStaffToRecordItsCompletionForReview()
+    {
+        db.Users.Add(actor.Account);
+        await db.SaveChangesAsync();
+        var start = clock.GetUtcNow().AddHours(1);
+        var appointment = await recovery.ScheduleAsync(caseId,
+            new(actor.Id, AppointmentKind.Callback, start, start.AddMinutes(30), null), actor, TestContextToken);
+        var complete = new AppointmentStatusForm(AppointmentStatus.Completed, "Synthetic callback attended.");
+        var early = await Assert.ThrowsAsync<DomainError>(() =>
+            recovery.UpdateAppointmentStatusAsync(appointment.Id, complete, actor, TestContextToken));
+        Assert.Equal(409, early.Status);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        await recovery.UpdateAppointmentStatusAsync(appointment.Id, complete, actor, TestContextToken);
+        db.ChangeTracker.Clear();
+        Assert.Equal(AppointmentStatus.Completed, (await db.Appointments.SingleAsync()).Status);
+        Assert.Equal(CaseState.NeedsReview, (await recovery.FindCase(caseId, TestContextToken)).State);
+        Assert.Empty(await db.Outcomes.ToArrayAsync());
+        var entry = await db.Audit.SingleAsync(item => item.Action == "Booking completed");
+        Assert.Equal(complete.Reason, entry.Reason);
+        Assert.Equal(actor.Name, entry.Actor);
+    }
+
+    [Fact]
     public async Task RecoveryExercisesAllOneHundredSyntheticCases()
     {
         var clinic = Guid.NewGuid();

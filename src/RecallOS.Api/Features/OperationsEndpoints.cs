@@ -345,26 +345,12 @@ public static class OperationsEndpoints
         return task;
     }
 
-    private static async Task<Appointment> AppointmentStatusUpdate(Guid id, AppointmentStatusForm form, HttpContext context,
-        RecallDb db, RecoveryService recovery, TimeProvider clock, CancellationToken token)
+    private static Task<Appointment> AppointmentStatusUpdate(Guid id, AppointmentStatusForm form, HttpContext context,
+        RecoveryService recovery, CancellationToken token)
     {
         var actor = StaffSession.From(context);
         actor.Schedule();
-        var booking = await db.Appointments.SingleOrDefaultAsync(item => item.Id == id, token)
-            ?? throw new DomainError("Appointment was not found.", 404);
-        if (booking.Status != AppointmentStatus.Scheduled || form.Status == AppointmentStatus.Scheduled)
-            throw new DomainError("Choose an action for an active booking.", 409);
-        if (form.Status == AppointmentStatus.Completed && booking.StartsAt > Rules.Now(clock))
-            throw new DomainError("The booking has not started yet.", 409);
-        booking.Status = form.Status;
-        var followUp = await recovery.FindCase(booking.CaseId, token);
-        var reason = Rules.Text(form.Reason, "Reason", 300);
-        if (followUp.State == CaseState.Scheduled)
-            recovery.Move(followUp, CaseState.NeedsReview, null, $"Booking {form.Status.ToString().ToLowerInvariant()}", actor.Name, actor.CorrelationId, reason);
-        else
-            recovery.Audit(actor.ClinicId, booking.CaseId, actor.Name, actor.CorrelationId, "Booking updated", id.ToString(), reason);
-        await db.SaveChangesAsync(token);
-        return booking;
+        return recovery.UpdateAppointmentStatusAsync(id, form, actor, token);
     }
 
     private static async Task<object> PreviewPolicy(PolicyForm form, HttpContext context, RecallDb db, TimeProvider clock, CancellationToken token)

@@ -61,9 +61,9 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         try
         {
             if (!CanContact(followUp.Patient, clinic, channel))
-                Escalate(followUp, "Consent, contact details, or clinic messaging settings require review.", actor, correlation);
+                await EscalateAsync(followUp, "Consent, contact details, or clinic messaging settings require review.", actor, correlation, token);
             else if (followUp.AttemptCount >= followUp.Policy.MaxAttempts)
-                Escalate(followUp, "The policy's contact attempts were exhausted.", actor, correlation);
+                await EscalateAsync(followUp, "The policy's contact attempts were exhausted.", actor, correlation, token);
             else if (followUp.Policy.RequireApproval)
                 Move(followUp, CaseState.ReadyForContact, null, "Contact approval requested", actor, correlation, "The policy requires staff approval.");
             else
@@ -77,7 +77,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
             Audit(followUp.ClinicId, followUp.Id, actor, correlation, "Recovery action failed", followUp.Id.ToString(), reason);
             await Alert(followUp.ClinicId, followUp.Id, "Recovery failure", followUp.Id.ToString(), reason, token);
             if (followUp.RecoveryFailures >= 3)
-                Escalate(followUp, reason, actor, correlation);
+                await EscalateAsync(followUp, reason, actor, correlation, token);
             else
                 Move(followUp, CaseState.Pending, now + Rules.Minutes(followUp.RecoveryFailures * 2), "Recovery retry queued", actor, correlation, reason);
         }
@@ -198,7 +198,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
                 followUp.Patient.Consent = false;
                 followUp.Patient.UpdatedAt = Now;
                 if (!CaseTransitions.IsTerminal(followUp.State))
-                    Escalate(followUp, "Contact consent was withdrawn. Verify an appropriate outcome.", actor.Name, actor.CorrelationId);
+                    await EscalateAsync(followUp, "Contact consent was withdrawn. Verify an appropriate outcome.", actor.Name, actor.CorrelationId, token);
                 break;
             case ReviewAction.Callback:
                 AddTask(followUp, "Schedule callback", reason, false);
@@ -213,7 +213,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
                 SetUpdated(followUp);
                 break;
             case ReviewAction.Escalate:
-                Escalate(followUp, reason, actor.Name, actor.CorrelationId);
+                await EscalateAsync(followUp, reason, actor.Name, actor.CorrelationId, token);
                 break;
             case ReviewAction.Acknowledge:
                 SetUpdated(followUp);
@@ -262,9 +262,36 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
             db.Appointments.Add(appointment);
         Move(followUp, CaseState.Scheduled, null, form.AppointmentId is null ? "Appointment scheduled" : "Appointment rescheduled",
             actor.Name, actor.CorrelationId, form.Kind.ToString());
-        await db.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
+        try
+        {
+            await db.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }
+        catch (Exception error) when (IsConcurrentWrite(error))
+        {
+            throw new DomainError("A competing booking changed this slot. Refresh the calendar and choose a free time.", 409);
+        }
         return appointment;
+    }
+
+    public async Task<Appointment> UpdateAppointmentStatusAsync(Guid id, AppointmentStatusForm form, StaffSession actor, CancellationToken token)
+    {
+        var booking = await db.Appointments.SingleOrDefaultAsync(item => item.Id == id, token)
+            ?? throw new DomainError("Appointment was not found.", 404);
+        if (booking.Status != AppointmentStatus.Scheduled || form.Status == AppointmentStatus.Scheduled)
+            throw new DomainError("Choose an action for an active booking.", 409);
+        if (form.Status == AppointmentStatus.Completed && booking.StartsAt > Now)
+            throw new DomainError("The booking has not started yet.", 409);
+        var reason = Rules.Text(form.Reason, "Reason", 300);
+        var followUp = await FindCase(booking.CaseId, token);
+        booking.Status = form.Status;
+        var action = $"Booking {form.Status.ToString().ToLowerInvariant()}";
+        if (followUp.State == CaseState.Scheduled)
+            Move(followUp, CaseState.NeedsReview, null, action, actor.Name, actor.CorrelationId, reason);
+        else
+            Audit(actor.ClinicId, booking.CaseId, actor.Name, actor.CorrelationId, action, id.ToString(), reason);
+        await db.SaveChangesAsync(token);
+        return booking;
     }
 
     public async Task<VerifiedOutcome> VerifyAsync(Guid caseId, OutcomeForm form, StaffSession actor, CancellationToken token)
@@ -293,12 +320,15 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         return outcome;
     }
 
-    public void Escalate(FollowUp followUp, string reason, string actor, string correlationId)
+    public async Task EscalateAsync(FollowUp followUp, string reason, string actor, string correlationId, CancellationToken token)
     {
-        var createTask = followUp.State != CaseState.Escalated;
         Move(followUp, CaseState.Escalated, null, "Case escalated", actor, correlationId, reason);
-        if (createTask)
+        if (!await db.Tasks.AnyAsync(item => item.CaseId == followUp.Id && item.Escalated && item.ResolvedAt == null, token))
+        {
+            // Force the case version check when two requests reopen an escalation within the same clock tick.
+            db.Entry(followUp).Property(item => item.UpdatedAt).IsModified = true;
             AddTask(followUp, "Review escalated follow-up", reason, true);
+        }
     }
 
     public void Move(FollowUp followUp, CaseState to, long? next, string action, string actor, string correlation, string reason)
@@ -379,7 +409,7 @@ public sealed class RecoveryService(RecallDb db, TimeProvider clock, IReplyClass
         {
             const string reason = "Simulated delivery failed and attempts were exhausted.";
             if (followUp.Policy.EscalateOnFailure)
-                Escalate(followUp, reason, actor, correlation);
+                await EscalateAsync(followUp, reason, actor, correlation, token);
             else
             {
                 AddTask(followUp, "Review failed contact", reason, false);

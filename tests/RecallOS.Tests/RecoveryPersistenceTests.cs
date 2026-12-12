@@ -47,6 +47,20 @@ public sealed class RecoveryPersistenceTests
                 await setup.SaveChangesAsync();
             }
 
+            using (var interruption = new CancellationTokenSource())
+            {
+                await using var interruptedDb = OpenDatabase();
+                var interrupted = new RecoveryService(interruptedDb, clock, new BaselineClassifier(), new InterruptedAdapter(interruption));
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => interrupted.RunDueAsync(clinicId, 10, interruption.Token));
+            }
+            await using (var afterInterruption = OpenDatabase())
+            {
+                Assert.Empty(await afterInterruption.Attempts.ToArrayAsync());
+                var restored = await Worker(afterInterruption).FindCase(due.Id, CancellationToken.None);
+                Assert.Equal(CaseState.Pending, restored.State);
+                Assert.Equal(due.NextActionAt, restored.NextActionAt);
+            }
+
             var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var first = RunWorker();
             var second = RunWorker();
@@ -97,5 +111,14 @@ public sealed class RecoveryPersistenceTests
     {
         public override DateTimeOffset GetUtcNow() => now;
         public void Advance(TimeSpan elapsed) => now += elapsed;
+    }
+
+    private sealed class InterruptedAdapter(CancellationTokenSource interruption) : ICommunicationAdapter
+    {
+        public DeliveryStatus Record(CommunicationRequest request)
+        {
+            interruption.Cancel();
+            return DeliveryStatus.SimulatedDelivered;
+        }
     }
 }

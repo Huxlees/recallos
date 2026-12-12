@@ -10,17 +10,17 @@ This audit compares the [acceptance criteria](02_ACCEPTANCE.md) with the impleme
 | R04 · Patients | Contact validation, lookup, consent updates, clinic-local duplicates, and empty or failed results are exercised. [Case and patient checks](../web/e2e/cases.spec.ts) | Verified |
 | R05 · Follow-ups | All categories, ownership, due windows, pause, resume and cancellation have persisted tests. [Case and patient checks](../web/e2e/cases.spec.ts) | Verified |
 | R06 · Lifecycle | The transition matrix and browser lifecycle cover guarded updates and attributable closure. [Transition checks](../tests/RecallOS.Tests/CaseTransitionTests.cs) | Verified |
-| R07 · Recovery engine | Competing workers produce one attempt. Restart preserves queued work. Cancellation before commitment needs a focused check. [Restart evidence](RESTART_AND_LATENCY.md) | Follow-up |
-| R08 · Scheduling engine | The browser verifies adjacency, overlap and rescheduling. Frontend unit tests cover ambiguous local times. Simultaneous booking requests need a focused check. [Scheduling](../web/e2e/scheduling.spec.ts) | Follow-up |
+| R07 · Recovery engine | Competing workers produce one attempt. Cancellation rolls back pending writes, and reopening the database lets the eligible job run once. Process restart preserves queued work. [Recovery tests](../tests/RecallOS.Tests/RecoveryPersistenceTests.cs) | Verified |
+| R08 · Scheduling engine | The browser verifies adjacency, rescheduling and that two overlapping requests yield one booking and one conflict. Frontend unit tests cover ambiguous local times. [Scheduling](../web/e2e/scheduling.spec.ts) | Verified |
 | R09 · Communications | SMS, email and manual channels exercise approval, simulated delivery and failure, consent, and replay. [Communications](../web/e2e/communications.spec.ts) | Verified |
-| R10 · Templates | The allowlist and preview agreement pass unit and API checks. The template editor needs a browser interaction check. [Template tests](../tests/RecallOS.Tests/MessageTemplateTests.cs) | Follow-up |
+| R10 · Templates | The allowlist and preview agreement pass unit and API checks. The browser editor previews resolved text and saves the validated template. [Communications](../web/e2e/communications.spec.ts) | Verified |
 | R11 · Response inbox | Tests exercise uncertain matching, role-based assignment, audited overrides, and competing reviews. [Inbox](../web/e2e/inbox.spec.ts) | Verified |
 | R12 · Classification | The 100-example corpus reproduces intent, confusion, and escalation results through the API. [Classifier evidence](CLASSIFIER_EVALUATION.md) | Verified |
-| R13 · Optional provider | Stub tests cover malformed or unavailable provider output, low confidence, conflicts, and baseline fallback. Actual local model hardware was unavailable. [Provider tests](../tests/RecallOS.Tests/ReplyProviderTests.cs) | Baseline and contract verified |
+| R13 · Optional provider | Stub tests cover malformed or unavailable provider output, low confidence, conflicts, and baseline fallback. An actual local model comparison remains unverified. [Provider tests](../tests/RecallOS.Tests/ReplyProviderTests.cs) | Baseline and contract verified |
 | R14 · Retry | The controlled-clock and process checks exercise exhaustion, pause, consent, and one persisted retry. [Restart evidence](RESTART_AND_LATENCY.md) | Verified |
-| R15 · Escalations | Priority, deadline, assignment and duplicate suppression pass on repeated escalation. An intervening reply can lead to a second open escalation. [Task checks](../web/e2e/tasks.spec.ts) | Follow-up |
+| R15 · Escalations | Priority, deadline, assignment and duplicate suppression pass. An intervening reply can return the case to escalation with the original open task. [Task checks](../web/e2e/tasks.spec.ts) | Verified |
 | R16 · Staff tasks | Assignment, overdue filtering, notes, and resolution persist and update the open queue. [Task checks](../web/e2e/tasks.spec.ts) | Verified |
-| R17 · Calendar | Booking, rescheduling, conflict rejection, and the premature completion guard pass. Positive completion and cancellation need direct tests. [Scheduling](../web/e2e/scheduling.spec.ts) | Follow-up |
+| R17 · Calendar | Booking, rescheduling, conflict rejection and cancellation pass browser checks. The controlled-clock test records completed attendance after the slot starts and verifies that the case returns to staff review. [Scheduling and outcome tests](../tests/RecallOS.Tests/RecoveryTests.cs) | Verified |
 | R18 · Verified outcome | Booking, delivery, acknowledgement, and reports of completion do not increment recovery. Authorized evidence-backed completion does. [Analytics fixture](../web/e2e/analytics.spec.ts) | Verified |
 | R19 · Patient timeline | The case lifecycle produces staff-attributed timeline entries under clinic and role scope. [Lifecycle](../web/e2e/recovery.spec.ts) | Verified |
 | R20 · Command Center | Tests reconcile persisted counts, the due-soon drill-down, keyboard navigation, and asynchronous screen states. [Analytics fixture](../web/e2e/analytics.spec.ts) | Verified |
@@ -35,11 +35,11 @@ This audit compares the [acceptance criteria](02_ACCEPTANCE.md) with the impleme
 | R29 · Evaluation | The resettable fixture checks 100 case paths and the separate classifier benchmark reproduces 100 replies. [Scenario fixture](DEMO_SCENARIOS.md) | Verified |
 | R30 · Health | Fresh initialization, worker health, retry retention, restart and restored-container readiness pass. [Container verification](CONTAINER_SETUP.md) | Verified locally |
 
-## Priority follow-ups
+## Audit fixes
 
-1. Keep one open escalation task across intervening reply transitions.
-2. Return a conflict for competing overlapping bookings and prove that only one booking persists.
-3. Confirm that cancellation rolls back a recovery transaction and its work can run once after reopening.
-4. Exercise completion, cancellation, and the template editor through their staff entry points.
+1. Kept one open escalation task across reply transitions.
+2. Returned a conflict for a competing booking and checked the persisted result.
+3. Verified that an interrupted worker rolls back before retry and that reopening the database preserves the original case.
+4. Exercised appointment completion, cancellation, and template preview and save.
 
 The official organizer rubric remains unverified. [Test evidence](../evidence/TEST_EVIDENCE.md)

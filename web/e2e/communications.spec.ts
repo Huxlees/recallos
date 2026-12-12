@@ -83,3 +83,27 @@ test("approval rejects a changed draft and rechecks consent at dispatch", async 
     expect((await edit(template.name, template.body)).ok()).toBe(true);
   }
 });
+
+test("staff preview and save a validated template from the communication center", async ({ page }) => {
+  const { headers } = await staffSession(page.request);
+  const list = await page.request.get("/api/templates");
+  expect(list.ok()).toBe(true);
+  const original = (await list.json()).find((item: { channel: string }) => item.channel === "Sms");
+  const body = "Synthetic template editor for {{patient}}.";
+  try {
+    await page.goto("/#/communications");
+    const row = page.getByRole("row").filter({ hasText: original.name });
+    await row.getByRole("button", { name: "Edit template" }).click();
+    const modal = page.getByRole("dialog");
+    await modal.getByRole("textbox", { name: "Template body" }).fill(body);
+    await modal.getByRole("button", { name: "Preview message" }).click();
+    await expect(modal.getByText("Synthetic template editor for Sample patient.")).toBeVisible();
+    await modal.getByRole("button", { name: "Save template" }).click();
+    await expect(modal).toHaveCount(0);
+    const updated = (await (await page.request.get("/api/templates")).json()).find((item: { id: string }) => item.id === original.id);
+    expect(updated).toMatchObject({ body });
+  } finally {
+    const restore = await page.request.put(`/api/templates/${original.id}`, { headers, data: { name: original.name, body: original.body } });
+    expect(restore.ok()).toBe(true);
+  }
+});

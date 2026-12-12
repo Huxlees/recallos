@@ -56,3 +56,33 @@ test("scheduling conflicts preserve the booking and only authorized staff can ve
     await scheduler.dispose();
   }
 });
+
+test("competing staff bookings leave one durable appointment and permit a later cancellation", async ({ request }) => {
+  const { headers, id: staffId } = await staffSession(request);
+  const { items: [patient] } = await (await request.get("/api/patients?q=SYN-001")).json();
+  const start = Date.now() + 78 * 60 * 60 * 1000;
+  const startsAt = new Date(start).toISOString();
+  const endsAt = new Date(start + 1_800_000).toISOString();
+  const ids = [];
+  for (const title of ["Concurrent synthetic booking A", "Concurrent synthetic booking B"]) {
+    const entry = await request.post("/api/cases", { headers, data: {
+      patientId: patient.id, title, category: "Callback", priority: "Standard", dueAt: startsAt,
+    } });
+    expect(entry.ok()).toBe(true);
+    ids.push((await entry.json()).id);
+  }
+  const results = await Promise.all(ids.map(id => request.post(`/api/cases/${id}/schedule`, {
+    headers, data: { staffId, kind: "Callback", startsAt, endsAt },
+  })));
+  expect(results.map(item => item.status()).sort((a, b) => a - b)).toEqual([200, 409]);
+  const records = await Promise.all(ids.map(async id => (await (await request.get(`/api/cases/${id}`)).json()).appointments));
+  const [booking] = records.flat();
+  expect(records.flat()).toHaveLength(1);
+  const cancelled = await request.put(`/api/appointments/${booking.id}/status`, {
+    headers, data: { status: "Cancelled", reason: "Synthetic calendar cancellation." },
+  });
+  expect(cancelled.ok()).toBe(true);
+  expect(await cancelled.json()).toMatchObject({ status: "Cancelled" });
+  const caseAfter = await (await request.get(`/api/cases/${booking.caseId}`)).json();
+  expect(caseAfter).toMatchObject({ followUp: { state: "NeedsReview" }, appointments: [{ status: "Cancelled" }], outcome: null });
+});

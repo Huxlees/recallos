@@ -19,6 +19,15 @@ test("the escalation board persists assignment and resolution without creating d
     const escalation = await request.post(`/api/cases/${id}/actions/escalate`, { headers, data: { reason } });
     expect(escalation.ok()).toBe(true);
   }
+  const inbound = await request.post("/api/replies", {
+    headers, data: { caseId: id, patientExternalId: patient.externalId, eventId: randomUUID(), body: "Maybe." },
+  });
+  expect(inbound.ok()).toBe(true);
+  const { reply } = await inbound.json();
+  const rerouted = await request.post(`/api/replies/${reply.id}/review`, {
+    headers, data: { intent: "Ambiguous", action: "Escalate", note: "Synthetic follow-up also needs escalation." },
+  });
+  expect(rerouted.ok()).toBe(true);
   const details = await request.get(`/api/cases/${id}`);
   expect(details.ok()).toBe(true);
   const { tasks } = await details.json();
