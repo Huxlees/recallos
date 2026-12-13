@@ -34,6 +34,22 @@ foreach ($entry in $manifest.files) {
 }
 if ($entriesByPath.Count -gt 0) { throw 'The archive contains files missing from its manifest.' }
 
+$links = 0
+foreach ($document in $entries | Where-Object Extension -eq '.md') {
+    foreach ($link in [regex]::Matches((Get-Content -LiteralPath $document.FullName -Raw), '\[[^\]\r\n]+\]\(([^)\s]+)\)')) {
+        $destination = $link.Groups[1].Value
+        if ($destination -match '^(https?://|#|mailto:)') { continue }
+        $relativePath = [uri]::UnescapeDataString(($destination -split '[#?]', 2)[0])
+        $target = [IO.Path]::GetFullPath((Join-Path $document.DirectoryName $relativePath))
+        $withinBundle = [IO.Path]::GetRelativePath($bundle, $target)
+        if ($withinBundle -eq '..' -or $withinBundle.StartsWith('..' + [IO.Path]::DirectorySeparatorChar) -or
+            [IO.Path]::IsPathRooted($withinBundle) -or -not (Test-Path -LiteralPath $target)) {
+            throw "Invalid local link in $($document.Name): $destination"
+        }
+        $links++
+    }
+}
+
 $runtime = Join-Path $bundle 'runtime/dotnet.exe'
 if (-not $IsWindows -or -not (Test-Path -LiteralPath $runtime)) { throw 'This rehearsal requires the Windows x64 bundle.' }
 $launcher = Join-Path $bundle 'Start-RecallOS.ps1'
@@ -83,6 +99,7 @@ try {
     $result = [ordered]@{
         archiveSha256 = $checksum; sourceRevision = $manifest.sourceRevision; verifiedFiles = $entries.Count
         readiness = $health.status; activeSyntheticCases = $dashboard.report.active; consoleAssets = $assets.Count
+        verifiedLocalLinks = $links
     } | ConvertTo-Json
     $result | Set-Content -LiteralPath (Join-Path $work 'results.json') -Encoding utf8
     $result

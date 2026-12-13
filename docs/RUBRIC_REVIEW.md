@@ -12,6 +12,12 @@ The shared RecallOS brief and project charter define the criteria used for this 
 | Reliable workflow | Replay an operation, run competing work, and stop and restart the process with a pending retry. | [Reliability evidence](RESTART_AND_LATENCY.md) |
 | Clear boundaries | Inspect demo-mode isolation, scoped local adapters, and the staff permissions. | [Defensive review](SECURITY_REVIEW.md) and [requirement audit](RELEASE_AUDIT.md) |
 
-The highest-value judging improvement is to start with the overdue case and end on its audit trail. Include the denominator alongside the recovery rate, and show the separate classifier and workflow fixtures when presenting the results.
+## Five improvements to prioritize
+
+1. Confirm the organizer’s criteria, eligibility, and submission format. Replace the brief-based review with a criterion-by-criterion evidence map once the rules arrive.
+2. Validate the workflow assumptions with a clinic coordinator and reviewer. Use synthetic records to check whether the queue, consent rules, and handoffs fit their work. [Discovery checklist](01_DISCOVERY.md)
+3. Compare RecallOS with representative patient worklists and reminder tools. Document where evidence-backed closure changes the workflow and where the products overlap.
+4. Improve classifier evaluation on a second, independently labeled set. Track the seven false escalation suggestions from the first fixture and report the next set’s results separately. [Classifier results](CLASSIFIER_EVALUATION.md)
+5. Rehearse the demo with someone who has never used the app. Start with one overdue case, end on its audit trail, and show the recovery denominator alongside the rate. [Demo walkthrough](DEMO_GUIDE.md)
 
 For the organizer-specific review, confirm the event page and rules, category, judging criteria, submission format, and deadline against materials from the product owner or organizer. Keep real-world impact claims tied to customer evidence when such evidence becomes available.

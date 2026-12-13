@@ -41,7 +41,19 @@ Copy-Item -Path (Join-Path $root 'web/dist/*') -Destination $webRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'scripts/start-bundle.ps1') -Destination (Join-Path $bundle 'Start-RecallOS.ps1')
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $bundle
 Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination (Join-Path $bundle 'docs') -Recurse
-Copy-Item -LiteralPath (Join-Path $root 'evidence') -Destination (Join-Path $bundle 'evidence') -Recurse
+$evidence = Join-Path $bundle 'evidence'
+$null = New-Item -ItemType Directory -Path $evidence
+Get-ChildItem -LiteralPath (Join-Path $root 'evidence') | Where-Object Name -ne 'local' |
+    Copy-Item -Destination $evidence -Recurse
+foreach ($reference in @(
+    @{ Directory = 'tests/RecallOS.Tests'; Filter = '*Tests.cs' },
+    @{ Directory = 'web/e2e'; Filter = '*.spec.ts' }
+)) {
+    $destination = Join-Path $bundle $reference.Directory
+    $null = New-Item -ItemType Directory -Path $destination -Force
+    Get-ChildItem -LiteralPath (Join-Path $root $reference.Directory) -File -Filter $reference.Filter |
+        Copy-Item -Destination $destination
+}
 if ($BundleWindowsRuntime) {
     $runtimeSource = Join-Path $toolDirectory 'dotnet'
     $runtime = Join-Path $bundle 'runtime'
