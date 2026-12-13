@@ -8,9 +8,10 @@
 2. Run the due-work engine and open a case awaiting contact approval. Preview and record the simulated attempt.
 3. Simulate a callback reply. Record the staff review and schedule the callback in a free slot.
 4. Verify the appointment disposition from the case with a synthetic reference and source. Open the audit trail and show the recorded reviewer, reason, timestamp, and correlation.
-5. Open Analytics and compare the distinct delivery, reply, booking, and verified outcome counts. Open the Evaluation Lab for the reproducible classifier evidence.
+5. On a second open case, simulate “Maybe, I am not sure.” Record the approved escalation and a synthetic review note. Show the open task and the review record in the audit trail. The case stays open for staff action.
+6. Open Analytics and compare the delivery, reply, booking, and verified completion counts. The reproducible reporting fixture records one verified recovery among four overdue cases. Open the Evaluation Lab to compare the classifier's guesses with the 100 labeled replies.
 
-Use the step-by-step [demo guide](DEMO_GUIDE.md), the [evidence index](../evidence/FINAL_EVIDENCE_INDEX.md), and the [release audit](RELEASE_AUDIT.md) for the complete local review.
+Use the step-by-step [demo guide](DEMO_GUIDE.md), the [weighted judging review](RUBRIC_REVIEW.md), the [reconciled reporting fixture](REPORTING.md), and the [evidence index](../evidence/FINAL_EVIDENCE_INDEX.md) for the complete local review.
 
 ## Feature catalogue
 
@@ -41,13 +42,14 @@ See the [architecture diagram](ARCHITECTURE.md) for the system boundaries and th
 | `tests/RecallOS.Tests/` and `web/e2e/` | Offline test references linked from the evidence. Use the source archive to run the test suites. |
 | `manifest.json` and the sibling `.sha256` file | File-level digests, source commit, and archive integrity. |
 
-The source archive mirrors the release tag and includes the tests and setup. A complete source checkout also has the package verifier. Install or locate the workspace Windows x64 runtime, then build and test the ZIP from the checkout.
+The source archive mirrors the release tag and includes the tests and setup. A complete source checkout also has the package verifier. Use a clean checkout at the package release tag with dependencies restored and the workspace Windows x64 runtime installed. Run the packaging commands from its root.
 
 ```powershell
-$revision = git rev-parse 'prompt-27-package^{}'
+$revision = git rev-parse HEAD
 pwsh -File scripts/package-demo.ps1 -BundleWindowsRuntime -SourceRevision $revision
-$zip = Get-ChildItem .run/delivery -Filter 'RecallOS-*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$zip = Get-ChildItem .run/delivery -Filter 'RecallOS-????????-??????.zip' |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
 pwsh -File scripts/verify-demo-bundle.ps1 -Archive $zip.FullName -SourceRevision $revision
 ```
 
-The included sample accounts and records are synthetic. The organizer's artifact list and rubric remain unverified. [Judging review](RUBRIC_REVIEW.md)
+The included sample accounts and records are synthetic. Confirm the event, deadline, and official submission instructions before sending the package. [Judging review](RUBRIC_REVIEW.md)

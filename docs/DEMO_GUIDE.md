@@ -14,10 +14,16 @@ Open [the local console](http://127.0.0.1:5080) and choose **Use synthetic demo*
 
 1. In **Recovery automation**, choose **Run due checks** and confirm **Run recovery**. In the **Follow-up queue**, open a case ready for contact.
 2. Approve the contact. Review the simulated receipt and the case timeline.
-3. Open the case's **Response inbox** link and simulate “Please call me back.” Review the suggested intent and approve the callback action.
+3. Choose **Open inbox** on the case and simulate “Please call me back.” Review the suggested intent and approve the callback action.
 4. From the case, schedule a callback and check the booking in **Scheduling**. On the case, choose **Verify outcome**, select the disposition, and add a synthetic evidence reference and source. Verifying the booking records an appointment disposition. Verified completion counts follow-up or callback completion.
 5. Review the case timeline and analytics. To demonstrate a failure, simulate a failed contact or submit a reply with an incorrect external ID. Submit the same event ID again to demonstrate reply deduplication.
 6. In **Evaluation lab**, inspect classifier metrics and the confusion matrix. **Reset synthetic demo** replaces the clinic's synthetic cases and recreates the 100-case fixture. Audit history records the reset.
+
+## Review an exception
+
+1. Open a second active follow-up and choose **Open inbox** in **Patient responses** to prefill the follow-up and patient IDs. Choose **Simulate reply** and submit “Maybe, I am not sure.”
+2. Open **Review** on that reply. Inspect the suggested intent and action. Keep **Escalate**, enter a synthetic reason for staff review, and choose **Record review**.
+3. Open **Escalations** and find the task for that follow-up. Inspect the corresponding review and reason in the case timeline or **Audit center**. This case remains open and contributes no verified recovery.
 
 The [scenario fixture](DEMO_SCENARIOS.md) records the expected results for all 100 cases and the test command that checks them.
 

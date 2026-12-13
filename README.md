@@ -40,4 +40,5 @@ pwsh -File scripts/test-browser.ps1
 | [Requirements](docs/RELEASE_AUDIT.md) | Evidence for all 30 requirements |
 | [Architecture](docs/ARCHITECTURE.md) | System boundaries, workflow, persistence, and interfaces |
 | [Evidence](evidence/FINAL_EVIDENCE_INDEX.md) | Verification records and competition artifacts |
+| [Judging review](docs/RUBRIC_REVIEW.md) | Five weighted criteria and where to verify them |
 | [Submission package](docs/SUBMISSION_PACKAGE.md) | Reviewer walkthrough, contents, and integrity checks |
