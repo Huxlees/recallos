@@ -42,4 +42,4 @@ This audit compares the [acceptance criteria](02_ACCEPTANCE.md) with the impleme
 3. Verified that an interrupted worker rolls back before retry and that reopening the database preserves the original case.
 4. Exercised appointment completion, cancellation, and template preview and save.
 
-The official organizer rubric remains unverified. [Test evidence](../evidence/TEST_EVIDENCE.md)
+The release evidence also maps to all five weighted criteria supplied by the product owner. [Judging review](RUBRIC_REVIEW.md) · [Test evidence](../evidence/TEST_EVIDENCE.md)

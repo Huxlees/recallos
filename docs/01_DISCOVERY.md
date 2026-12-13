@@ -64,6 +64,6 @@ Capture overdue recovery as verified recoveries divided by the overdue cohort in
 | Workflow and role assumptions | Ask a coordinator and clinic administrator to walk through the synthetic cases for ownership, consent, and escalation (R02–R07, R09, R15). |
 | Verified outcomes and metrics | Ask a clinical reviewer and analyst to reconcile appointment, acknowledgement, and verified closure records and compare them with reporting (R17–R21). |
 | Comparable products | Record dated sources for representative worklists, reminder systems, and operational trackers using the workflow dimensions above. |
-| Official organizer materials | Obtain the competition identity, rubric, deadline, and required artifacts from the product owner or organizer before the Prompt 26 rubric review. |
+| Judging and organizer materials | The product owner supplied five weighted criteria for the [Prompt 26 review](RUBRIC_REVIEW.md). Confirm the event identity, deadline, and artifact requirements before submission. |
 
-Interviews, workflow observation, product comparisons, and organizer materials remain open. Publish only synthetic examples and evidence approved for the challenge.
+Interviews and workflow observation remain open. The [judging review](RUBRIC_REVIEW.md) compares two documented workflows. Publish only synthetic examples and evidence approved for the challenge.

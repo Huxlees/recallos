@@ -1,23 +1,27 @@
 # Judging review
 
-The shared RecallOS brief and project charter define the criteria used for this review. The competition name, official organizer rubric, submission fields, and deadline still need verification. Treat this as a review of the local candidate against the brief.
+The product owner provided the five criteria and their point weights on December 13, 2026. The weights total 100. This review maps each criterion to evidence a judge can inspect. The event name, deadline, and submission instructions are still unconfirmed.
 
-| Criterion from the brief | Reviewer check | Evidence |
-| --- | --- | --- |
-| A clear outpatient workflow | Follow one overdue case from due detection through simulated outreach, staff reply review, booking or escalation, and evidence-backed disposition. | [Demo walkthrough](DEMO_GUIDE.md) |
-| Meaningful staff control | Use a synthetic ambiguous response or opt-out. Follow the review queue and inspect the actor, decision, reason and UTC timestamp. | [Operations evidence](OPERATIONS.md) |
-| Measured implementation | Reconcile the four-case analytics fixture and distinguish a delivered message, an acknowledgement, a booking, and a verified completion. | [Reporting](REPORTING.md) |
-| Useful classification | Rerun the baseline fixture and inspect confusion and escalation errors. Inspect how the app treats invalid or uncertain suggestions. | [Classifier evaluation](CLASSIFIER_EVALUATION.md) |
-| Reproducible local demo | Start from source or a container, sign in with synthetic staff, inspect the 100 case fixture, and reset it. | [Container setup](CONTAINER_SETUP.md) and [case fixture](DEMO_SCENARIOS.md) |
-| Reliable workflow | Replay an operation, run competing work, and stop and restart the process with a pending retry. | [Reliability evidence](RESTART_AND_LATENCY.md) |
-| Clear boundaries | Inspect demo-mode isolation, scoped local adapters, and the staff permissions. | [Defensive review](SECURITY_REVIEW.md) and [requirement audit](RELEASE_AUDIT.md) |
+| Criterion | Points | What a judge can verify |
+| --- | ---: | --- |
+| Lifecycle Coverage and Depth | 30 | Follow the project from discovery and acceptance through design, implementation, reliability testing, and delivery across 28 checkpoints. In the app, follow an overdue case through policy selection, consent-aware simulated contact, staff review, scheduling or escalation, and attributable closure. Verify retry after restart and replay protection. R06–R19, R29–R30. [Roadmap](IMPLEMENTATION_ROADMAP.md) · [Implementation log](../evidence/IMPLEMENTATION_LOG.md) · [Demo](DEMO_GUIDE.md) · [Restart evidence](RESTART_AND_LATENCY.md) |
+| Codex Capability Use and Fit | 25 | Trace how Codex used repository instructions, shell and test feedback, Git checkpoints, and a maintained execution prompt. The usage log connects these capabilities to specific changes, follow-up checks, and product-owner decisions. [Codex usage](../evidence/CODEX_USAGE_LOG.md) · [Execution prompt](EXECUTION_PROMPT.md) |
+| Model and Reasoning-Effort Discipline | 20 | Review the recorded choices to use deterministic commands for mechanical checks, focused diagnosis for repeatable failures, and cross-provider validation for transactional behavior. The usage log describes the evidence available for Codex settings. In the app, reproduce the baseline evaluation and inspect the optional provider's validation and fallback contract. R12–R13, R29. [Codex usage](../evidence/CODEX_USAGE_LOG.md#model-and-reasoning-effort) · [Classifier evaluation](CLASSIFIER_EVALUATION.md) |
+| Working Result and Engineering Craft | 15 | Start the Windows bundle or build from source. Sign in to the 100-case synthetic clinic, exercise role and tenant boundaries, and reconcile the persisted metrics. Inspect the 42 xUnit, 3 Vitest, and 30 Playwright tests per database, plus the Docker build and restore evidence. R01–R30. [Test results](../evidence/TEST_EVIDENCE.md) · [Requirements audit](RELEASE_AUDIT.md) · [Package](SUBMISSION_PACKAGE.md) |
+| Problem Worth Solving and Originality | 10 | Inspect why missed follow-ups stay actionable and how an authorized, evidence-backed outcome changes the recovery count. Delivery, acknowledgement, and booking each have independent records. Compare the example workflows below. R18, R21, R23. [Discovery](01_DISCOVERY.md) · [Reporting](REPORTING.md) · [Analytics test](../web/e2e/analytics.spec.ts) |
 
-## Five improvements to prioritize
+## Problem and differentiation
 
-1. Confirm the organizer’s criteria, eligibility, and submission format. Replace the brief-based review with a criterion-by-criterion evidence map once the rules arrive.
-2. Validate the workflow assumptions with a clinic coordinator and reviewer. Use synthetic records to check whether the queue, consent rules, and handoffs fit their work. [Discovery checklist](01_DISCOVERY.md)
-3. Compare RecallOS with representative patient worklists and reminder tools. Document where evidence-backed closure changes the workflow and where the products overlap.
-4. Improve classifier evaluation on a second, independently labeled set. Track the seven false escalation suggestions from the first fixture and report the next set’s results separately. [Classifier results](CLASSIFIER_EVALUATION.md)
-5. Rehearse the demo with someone who has never used the app. Start with one overdue case, end on its audit trail, and show the recovery denominator alongside the rate. [Demo walkthrough](DEMO_GUIDE.md)
+Missed ambulatory test-result follow-up is a documented patient-safety problem. RecallOS focuses on the operational work after a follow-up becomes due. Its demo combines a clinic-specific recovery policy, consent-aware outreach, review of uncertain replies, and a staff-verified outcome. The reporting fixture shows one verified recovery out of four overdue cases and reconciles intermediate activity separately. [Ambulatory systematic review](https://pubmed.ncbi.nlm.nih.gov/22183961/) · [Reporting fixture](REPORTING.md)
 
-For the organizer-specific review, confirm the event page and rules, category, judging criteria, submission format, and deadline against materials from the product owner or organizer. Keep real-world impact claims tied to customer evidence when such evidence becomes available.
+NHS e-RS documents worklists for referrals and requests for specialist advice, including unbooked and returned referrals. Phreesia documents automated reminders and direct patient confirmation or rescheduling for scheduled visits. These examples show overlap in tracking and contact. RecallOS demonstrates the path from an overdue case across several follow-up categories to a staff decision with evidence, using one synthetic dataset. This comparison covers the cited workflows. [NHS e-RS worklists](https://digital.nhs.uk/services/e-referral-service/document-library/referring-a-patient) · [Phreesia appointment reminders](https://www.phreesia.com/patient-appointment-reminders/) · [RecallOS scenarios](DEMO_SCENARIOS.md)
+
+## Five priorities
+
+1. Show both a successful recovery and an ambiguous or failed case in the judging walkthrough. End each path with the persisted queue state and audit trail. [Demo guide](DEMO_GUIDE.md)
+2. Preserve the Codex failure, correction, and rerun examples in the evidence and record verified model and effort settings at future checkpoints. [Codex usage](../evidence/CODEX_USAGE_LOG.md)
+3. Expand reply evaluation with an independently labeled synthetic set. Measure false escalation and missed review separately, and compare an optional local model if a supported runtime is available. [Classifier evaluation](CLASSIFIER_EVALUATION.md)
+4. Rehearse the extracted ZIP on a fresh Windows account and have a second reviewer reconcile the outcome and reporting fixture. [Package and verification](SUBMISSION_PACKAGE.md)
+5. Review the workflow with clinic staff using synthetic cases to test handoffs, evidence requirements, and reporting assumptions. [Discovery checklist](01_DISCOVERY.md)
+
+The evidence establishes behavior on synthetic cases. Clinic adoption, real-world outcome improvements, and performance of an actual optional local model remain unmeasured.

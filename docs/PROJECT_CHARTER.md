@@ -20,7 +20,7 @@ The complete product includes the Command Center, patient and follow-up manageme
 - Run the complete workflow without an external AI key. Provide deterministic response classification and evaluate an optional local model if it can run reliably.
 - Keep clinical judgment, sensitive actions, and verification with authorized staff. The classifier handles administrative intent and routes uncertain responses to review.
 - Provide working local substitutes for external messaging, EHR/HMIS, and scheduling boundaries. Live connections, regulated use, and public release require separate validation and authorization.
-- Use the published organizer rubric for submission claims once the competition identity and rules are confirmed.
+- Use the [weighted judging criteria](RUBRIC_REVIEW.md) supplied by the product owner to evaluate the local package. Confirm the event rules and instructions before external submission.
 
 ## Definition of done
 

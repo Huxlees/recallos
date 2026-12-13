@@ -17,7 +17,7 @@
 
 | Question | When to settle it |
 | --- | --- |
-| What is the competition name, official rubric, submission deadline, and required artifact set? | Identify during discovery. Confirm against organizer materials before locking the delivery calendar. |
+| What is the competition name, submission deadline, and required artifact set? | Confirm against organizer materials before submission. The [judging review](RUBRIC_REVIEW.md) uses the criteria supplied by the product owner. |
 | Which clinic type and staff personas should anchor the demo, and which claims can be validated with customer evidence? | Prompt 01 discovery. Keep unvalidated operational assumptions labeled. |
 | Which outcomes should count as recovered, which staff roles can verify them, and what qualifies as evidence? | Prompt 02 product requirements. Include the rules and reporting denominators in test fixtures. |
 | Which permissions belong to the six roles and which are clinic configurable? | Prompts 02–03. Confirm cross-organization and cross-clinic access constraints. |
