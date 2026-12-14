@@ -106,6 +106,12 @@ The [architecture document](docs/ARCHITECTURE.md) describes system boundaries, p
 
 ## 8. Getting Started
 
+### Live synthetic demo
+
+Open the [live Render demo](https://recallos-5ewt.onrender.com/) and select **Use synthetic demo**. The [live health check](https://recallos-5ewt.onrender.com/health/ready) reports service, database, and worker readiness.
+
+This public deployment is for evaluation only: it uses synthetic data and demo-mode SQLite storage on Render's free tier. Do not enter real patient information or treat it as a production clinic deployment.
+
 ### Run the packaged demo
 
 The Windows x64 package includes a .NET runtime:
