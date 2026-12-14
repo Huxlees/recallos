@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { staffSession } from "./staff-fixture";
 
-test("the live baseline benchmark reproduces the published synthetic evidence", async ({ request }) => {
+test("the live baseline benchmark reproduces the published synthetic evidence", async ({ page }) => {
+  const request = page.request;
   const { headers } = await staffSession(request);
   const artifact = new URL("../../evidence/demo/classifier-results.json", import.meta.url);
   const expected = JSON.parse(await readFile(artifact, "utf8"));
@@ -11,6 +12,11 @@ test("the live baseline benchmark reproduces the published synthetic evidence", 
     expect(report.ok()).toBe(true);
     expect(await report.json()).toEqual(expected);
   }
+  await page.goto("/#/evaluation");
+  await expect(page.getByText(`${expected.macroF1}%`, { exact: true })).toBeVisible();
+  await expect(page.getByText("Class performance", { exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "F1", exact: true })).toBeVisible();
+  await expect(page.getByText("Confusion matrix", { exact: true })).toBeVisible();
 
   const classify = async (body: string) => {
     const result = await request.post("/api/evaluation/classify", { headers, data: { body } });

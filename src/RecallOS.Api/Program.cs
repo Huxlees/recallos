@@ -42,12 +42,14 @@ else
     builder.Services.AddDbContext<SqliteRecallDb>(options => options.UseSqlite(connection));
     builder.Services.AddScoped<RecallDb>(services => services.GetRequiredService<SqliteRecallDb>());
 }
-builder.Services.AddIdentity<Staff, IdentityRole>(options =>
+var identity = builder.Services.AddIdentity<Staff, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
     options.Password.RequiredLength = 12;
     options.Lockout.MaxFailedAccessAttempts = 5;
 }).AddEntityFrameworkStores<RecallDb>().AddDefaultTokenProviders();
+if (!demoMode)
+    identity.AddUserValidator<NonDemoStaffValidator>().AddPasswordValidator<NonDemoStaffValidator>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "recallos.session";
@@ -173,7 +175,7 @@ app.Use(async (context, next) =>
     if (context.User.Identity?.IsAuthenticated == true)
     {
         var staff = await context.RequestServices.GetRequiredService<UserManager<Staff>>().GetUserAsync(context.User);
-        if (staff is null || !staff.Enabled || staff.ClinicId == Guid.Empty)
+        if (staff is null || !staff.Enabled || staff.ClinicId == Guid.Empty || (!demoMode && DemoData.IsFixtureEmail(staff.Email)))
         {
             await context.RequestServices.GetRequiredService<SignInManager<Staff>>().SignOutAsync();
             context.Response.StatusCode = 401;
@@ -211,7 +213,8 @@ api.MapPost("/auth/login", async (LoginForm form, UserManager<Staff> users, Sign
 {
     var email = Rules.Text(form.Email, "Email", 254);
     var password = Rules.Text(form.Password, "Password", 256);
-    var staff = await users.FindByEmailAsync(email);
+    var staff = !demoMode && (DemoData.IsFixtureEmail(email) || password == DemoData.DefaultPassword)
+        ? null : await users.FindByEmailAsync(email);
     var result = staff is { Enabled: true } ? await login.PasswordSignInAsync(staff, password, false, true) : null;
     if (result?.Succeeded != true)
         return Results.Problem("The email or password was not accepted.", statusCode: 401);

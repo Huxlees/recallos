@@ -13,6 +13,8 @@ Pop-Location
 pwsh -File scripts/test-browser.ps1 -VerifyDemoBoundary
 ```
 
+`-VerifyDemoBoundary` checks that non-demo startup refuses the seeded database. It then starts a clean non-demo database on loopback HTTPS with a disposable test certificate and checks that the published fixture credentials return HTTP 401 without creating a session.
+
 For PostgreSQL 17, set `RECALLOS_TEST_POSTGRES` to a fresh database connection string and run the same browser checks.
 
 ```powershell

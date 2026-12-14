@@ -39,7 +39,7 @@ $webRoot = Join-Path $app 'wwwroot'
 $null = New-Item -ItemType Directory -Path $webRoot -Force
 Copy-Item -Path (Join-Path $root 'web/dist/*') -Destination $webRoot -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'scripts/start-bundle.ps1') -Destination (Join-Path $bundle 'Start-RecallOS.ps1')
-Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $bundle
+Copy-Item -LiteralPath (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE') -Destination $bundle
 Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination (Join-Path $bundle 'docs') -Recurse
 $evidence = Join-Path $bundle 'evidence'
 $null = New-Item -ItemType Directory -Path $evidence

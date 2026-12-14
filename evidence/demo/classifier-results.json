@@ -3,59 +3,80 @@
   "total": 100,
   "correct": 90,
   "accuracy": 90,
+  "macroF1": 91.3,
   "escalationAgreement": 93,
   "escalationFalsePositives": 7,
   "escalationFalseNegatives": 0,
   "classes": [
     {
       "label": "Acknowledged",
+      "support": 10,
       "precision": 100,
-      "recall": 80
+      "recall": 80,
+      "f1": 88.9
     },
     {
       "label": "Callback",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "Reschedule",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "UnableToAttend",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "ReportsCompleted",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "Question",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "Declined",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "OptOut",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "Ambiguous",
+      "support": 10,
       "precision": 100,
-      "recall": 90
+      "recall": 90,
+      "f1": 94.7
     },
     {
       "label": "Unrecognized",
+      "support": 10,
       "precision": 50,
-      "recall": 100
+      "recall": 100,
+      "f1": 66.7
     }
   ],
   "labels": [

@@ -10,6 +10,8 @@ For a source checkout, restore the API and frontend packages as described in the
 
 Open [the local console](http://127.0.0.1:5080) and choose **Use synthetic demo**. The fixture accounts use the `@recallos.test` suffix and the synthetic password `RecallDemo2026!`. The account names are `admin`, `system`, `coordinator`, `reviewer`, `frontdesk`, `analyst`, and `juniper`. Juniper belongs to a separate test organization.
 
+These public credentials are for the loopback demo. Non-demo mode rejects the fixture addresses and password, and refuses to start against the seeded clinic database. [Credential isolation](SECURITY.md)
+
 ## Walkthrough
 
 1. In **Recovery automation**, choose **Run due checks** and confirm **Run recovery**. In the **Follow-up queue**, open a case ready for contact.

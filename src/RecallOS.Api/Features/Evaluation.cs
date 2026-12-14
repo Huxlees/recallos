@@ -27,29 +27,40 @@ public static class Evaluation
         })).ToArray();
         var labels = Enum.GetValues<ReplyIntent>();
         var correct = cases.Count(item => item.Actual == item.Expected);
-        var classes = labels.Select(label =>
+        var confusion = labels.Select(expected =>
+            labels.Select(actual => cases.Count(item => item.Expected == expected && item.Actual == actual)).ToArray()).ToArray();
+        var scores = labels.Select((label, index) =>
         {
-            var truePositive = cases.Count(item => item.Expected == label && item.Actual == label);
+            var truePositive = confusion[index][index];
+            var support = confusion[index].Sum();
+            var predicted = confusion.Sum(row => row[index]);
             return new
             {
                 label,
-                precision = Percentage(truePositive, cases.Count(item => item.Actual == label)),
-                recall = Percentage(truePositive, cases.Count(item => item.Expected == label))
+                support,
+                precision = Percentage(truePositive, predicted),
+                recall = Percentage(truePositive, support),
+                f1 = Ratio(2 * truePositive, predicted + support)
             };
-        });
+        }).ToArray();
         return new
         {
             provider = BaselineClassifier.Version, total = cases.Length, correct, accuracy = Percentage(correct, cases.Length),
+            macroF1 = Math.Round(100m * scores.Average(item => item.f1), 1),
             escalationAgreement = Percentage(cases.Count(item => IsEscalation(item.Expected) == (item.Action == ReviewAction.Escalate)), cases.Length),
             escalationFalsePositives = cases.Count(item => !IsEscalation(item.Expected) && item.Action == ReviewAction.Escalate),
             escalationFalseNegatives = cases.Count(item => IsEscalation(item.Expected) && item.Action != ReviewAction.Escalate),
-            classes, labels, confusion = labels.Select(expected =>
-                labels.Select(actual => cases.Count(item => item.Expected == expected && item.Actual == actual)).ToArray()).ToArray(), cases
+            classes = scores.Select(item => new
+            {
+                item.label, item.support, item.precision, item.recall, f1 = Math.Round(100m * item.f1, 1)
+            }),
+            labels, confusion, cases
         };
     }
 
     private static bool IsEscalation(ReplyIntent label) => label is ReplyIntent.Ambiguous or ReplyIntent.Unrecognized or ReplyIntent.Question or ReplyIntent.Declined;
-    private static decimal Percentage(int count, int total) => total == 0 ? 0 : Math.Round(100m * count / total, 1);
+    private static decimal Percentage(int count, int total) => Math.Round(100m * Ratio(count, total), 1);
+    private static decimal Ratio(int count, int total) => total == 0 ? 0 : (decimal)count / total;
 }
 
 public sealed record EvaluationCase(string Text, ReplyIntent Expected, ReplyIntent Actual, int Confidence, ReviewAction Action);

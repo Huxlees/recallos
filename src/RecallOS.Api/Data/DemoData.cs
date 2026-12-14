@@ -6,9 +6,13 @@ namespace RecallOS.Api.Data;
 
 public static class DemoData
 {
+    private const string EmailSuffix = "@recallos.test";
     public static readonly Guid MainClinicId = Guid.Parse("21ef0462-b192-481b-95a4-732cee2c0b54");
     public static readonly Guid OtherClinicId = Guid.Parse("ad84c945-fc5b-4e86-97c4-25304460d94b");
     public const string DefaultPassword = "RecallDemo2026!";
+
+    public static bool IsFixtureEmail(string? email) =>
+        email?.EndsWith(EmailSuffix, StringComparison.OrdinalIgnoreCase) == true;
 
     public static async Task SeedAsync(RecallDb db, UserManager<Staff> users, TimeProvider clock, CancellationToken token)
     {
@@ -90,7 +94,7 @@ public static class DemoData
 
     private static async Task<Staff> CreateUser(UserManager<Staff> users, Guid clinicId, string name, string displayName, string role)
     {
-        var address = $"{name}@recallos.test";
+        var address = name + EmailSuffix;
         var account = new Staff { UserName = address, Email = address, DisplayName = displayName, ClinicRole = role, ClinicId = clinicId };
         var result = await users.CreateAsync(account, DefaultPassword);
         if (!result.Succeeded)

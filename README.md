@@ -7,8 +7,6 @@
 [![Synthetic demo](https://img.shields.io/badge/data-synthetic%20only-0A7B83)](#12-security-privacy--limitations)
 [![Local-first](https://img.shields.io/badge/runtime-local--first-2E7D32)](#8-getting-started)
 
-![RecallOS Command Center](evidence/demo/command-center.png)
-
 RecallOS is a local-first healthcare operations application for outpatient teams. It finds overdue follow-ups, applies clinic policy, records simulated outreach and replies, routes exceptions to staff, and supports evidence-backed resolution.
 
 The product is designed around a simple principle: automation should reduce operational work while authorized staff retain control of sensitive decisions.
@@ -78,13 +76,19 @@ This demonstrates requirements **R11–R13** and **R29**. See the [classifier ev
 
 ## 6. Product Screenshots
 
+These images show the synthetic clinic after the reviewer walkthrough.
+
 ### Command Center
 
-![RecallOS Command Center](evidence/demo/command-center.png)
+![RecallOS Command Center showing the synthetic clinic's persisted counts and follow-up queue](./evidence/demo/command-center.png)
+
+[Open the full-size Command Center screenshot](./evidence/demo/command-center.png).
 
 ### Verified outcome
 
-![RecallOS verified outcome](evidence/demo/verified-outcome.png)
+![RecallOS case showing a staff-verified appointment disposition and its evidence reference](./evidence/demo/verified-outcome.png)
+
+[Open the full-size verified outcome screenshot](./evidence/demo/verified-outcome.png).
 
 The [demo guide](docs/DEMO_GUIDE.md) provides the complete walkthrough, including response review, escalation, scheduling, verification, analytics, failure simulation, and deduplication.
 
@@ -156,20 +160,23 @@ The suite covers domain transitions, persistence, restart and retry behavior, AP
 
 ## 11. AI Evaluation Results
 
-The committed `baseline-en-v1` benchmark contains 100 synthetic English replies: 10 examples for each of 10 intent labels.
+The committed `baseline-en-v1` benchmark covers 100 synthetic English replies with 10 examples per intent. It measures performance on this fixture. Real-world and multilingual performance remain unmeasured.
 
 | Measure | Result |
 | --- | ---: |
 | Exact intent matches | 90 / 100 |
+| Exact intent mismatches | 10 / 100 |
+| Macro F1 | 91.3% |
 | Escalation agreement | 93 / 100 |
 | False escalation suggestions | 7 |
 | Missed escalation suggestions | 0 |
 
-The Evaluation Lab also exposes per-class precision and recall, a confusion matrix, and the expected versus actual result for each fixture. These measurements describe the deterministic baseline. The optional local-model comparison remains unmeasured because a supported local model runtime was unavailable in the recorded environment.
+All 10 mismatches were predicted as **Unrecognized**. Three still agreed with the expected escalation decision, so there were seven escalation disagreements. The detailed report and Evaluation Lab show per-class precision, recall, F1, and the full confusion matrix. A comparison with the optional local model remains unmeasured. [Detailed evaluation](docs/CLASSIFIER_EVALUATION.md) · [Committed benchmark JSON](evidence/demo/classifier-results.json)
 
 ## 12. Security, Privacy & Limitations
 
 - Development, tests, demonstrations, and evidence use synthetic data only.
+- The published sample credentials are reserved for demo mode. Automated checks cover non-demo startup refusal with a seeded database and non-demo sign-in rejection against a fresh database.
 - Communication and integration adapters are local simulators; no real patient messages are sent.
 - Model input is treated as untrusted data; provider output is validated and has no operational tools or secret access.
 - Ambiguous or low-confidence classification goes to staff review.
@@ -218,6 +225,6 @@ Live messaging, vendor credentials, clinical deployment, and production interope
 
 ## 17. License & Acknowledgements
 
-This competition workspace currently has no separate license declaration. Review the repository terms before reuse or redistribution.
+Rights in the original RecallOS materials are reserved. Third-party components and assets keep their applicable terms. [Project rights notice](LICENSE) · [Third-party inventory](docs/THIRD_PARTY.md)
 
 RecallOS is built with .NET, ASP.NET Core, Entity Framework Core, React, TypeScript, Tailwind CSS, SQLite, PostgreSQL, Playwright, Vitest, xUnit, Docker, and GitHub Actions.

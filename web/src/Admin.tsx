@@ -152,9 +152,9 @@ export function Integrations() {
   </>;
 }
 
-type EvaluationData = { provider: string; total: number; correct: number; accuracy: number; escalationAgreement: number; escalationFalsePositives: number;
+type EvaluationData = { provider: string; total: number; correct: number; accuracy: number; macroF1: number; escalationAgreement: number; escalationFalsePositives: number;
   escalationFalseNegatives: number;
-  classes: { label: string; precision: number; recall: number }[]; labels: string[]; confusion: number[][];
+  classes: { label: string; support: number; precision: number; recall: number; f1: number }[]; labels: string[]; confusion: number[][];
   cases: { text: string; expected: string; actual: string; confidence: number }[] };
 type Classification = { intent: string; confidence: number; suggestedAction: string; explanation: string; explicitDate: string | null;
   requiresReview: boolean };
@@ -170,12 +170,14 @@ export function Evaluation({ staff }: { staff: Session }) {
     <Load result={report}>{data => <>
       <Panel title="Baseline results"><dl className="facts">
         <div><dt>Provider</dt><dd>{data.provider}</dd></div><div><dt>Labeled responses</dt><dd>{data.total}</dd></div>
-        <div><dt>Accuracy</dt><dd>{data.accuracy}%</dd></div><div><dt>Escalation agreement</dt><dd>{data.escalationAgreement}%</dd></div>
+        <div><dt>Exact intent matches</dt><dd>{data.correct} of {data.total} ({data.accuracy}%)</dd></div>
+        <div><dt>Macro F1</dt><dd>{data.macroF1}%</dd></div>
+        <div><dt>Escalation agreement</dt><dd>{data.escalationAgreement}%</dd></div>
         <div><dt>Escalation false positives</dt><dd>{data.escalationFalsePositives}</dd></div>
         <div><dt>Escalation false negatives</dt><dd>{data.escalationFalseNegatives}</dd></div>
-      </dl></Panel>
-      <div className="two-columns"><Panel title="Class performance"><Table headers={["Intent", "Precision", "Recall"]}>{data.classes.map(item =>
-        <tr key={item.label}><td>{label(item.label)}</td><td>{item.precision}%</td><td>{item.recall}%</td></tr>)}</Table></Panel>
+      </dl><p className="padded">Results cover 100 synthetic English replies. Staff review every suggestion before it can change a case.</p></Panel>
+      <div className="two-columns"><Panel title="Class performance"><Table headers={["Intent", "Support", "Precision", "Recall", "F1"]}>{data.classes.map(item =>
+        <tr key={item.label}><td>{label(item.label)}</td><td>{item.support}</td><td>{item.precision}%</td><td>{item.recall}%</td><td>{item.f1}%</td></tr>)}</Table></Panel>
         <Panel title="Try a synthetic reply" action={<FlaskConical size={20} />}><div className="padded"><Form submit="Classify reply" onSubmit={async form =>
           setClassification(await request<Classification>("/api/evaluation/classify", "POST", { body: value(form, "reply") }))}>
           <Field title="Synthetic reply"><textarea name="reply" required maxLength={2000} placeholder="Could you call me tomorrow?" /></Field></Form>

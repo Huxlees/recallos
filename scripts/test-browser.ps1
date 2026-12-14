@@ -109,7 +109,57 @@ if ($VerifyDemoBoundary) {
         }
         Write-Host 'Non-demo startup rejected the seeded synthetic database.'
     } finally {
-        $env:RecallOS__DemoMode = 'true'
         if (-not $nonDemo.HasExited) { Stop-Process -Id $nonDemo.Id }
+    }
+
+    $certificatePath = Join-Path $runDirectory 'non-demo-test.pfx'
+    $certificatePassword = [Guid]::NewGuid().ToString('N')
+    $key = [System.Security.Cryptography.RSA]::Create(2048)
+    try {
+        $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            'CN=localhost', $key, [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $now = [DateTimeOffset]::UtcNow
+        $certificate = $request.CreateSelfSigned($now.AddMinutes(-1), $now.AddHours(1))
+        try {
+            [IO.File]::WriteAllBytes($certificatePath, $certificate.Export(
+                [System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $certificatePassword))
+        } finally { $certificate.Dispose() }
+    } finally { $key.Dispose() }
+
+    $env:RecallOS__DatabaseProvider = 'Sqlite'
+    $env:ConnectionStrings__RecallOS = 'Data Source=' + (Join-Path $runDirectory 'non-demo.db')
+    $env:ASPNETCORE_Kestrel__Certificates__Default__Path = $certificatePath
+    $env:ASPNETCORE_Kestrel__Certificates__Default__Password = $certificatePassword
+    $httpsUrl = "https://127.0.0.1:$Port"
+    $processOptions.ArgumentList = @("`"$entryPoint`"", '--urls', $httpsUrl)
+    $processOptions.RedirectStandardOutput = Join-Path $runDirectory 'non-demo-fresh.log'
+    $processOptions.RedirectStandardError = Join-Path $runDirectory 'non-demo-fresh.stderr.log'
+    $isolated = Start-Process @processOptions
+    try {
+        $https = @{ NoProxy = $true; SkipCertificateCheck = $true; TimeoutSec = 2 }
+        $configuration = $null
+        for ($attempt = 0; $attempt -lt 25 -and $null -eq $configuration; $attempt++) {
+            if ($isolated.HasExited) { throw 'The clean non-demo test host exited during startup.' }
+            try { $configuration = Invoke-RestMethod -Uri "$httpsUrl/api/config" @https }
+            catch { Start-Sleep -Milliseconds 250 }
+        }
+        if ($null -eq $configuration -or $configuration.demoMode -ne $false) {
+            throw 'The clean non-demo test host did not report demo mode disabled.'
+        }
+        $guest = Invoke-RestMethod -Uri "$httpsUrl/api/auth/csrf" @https -SessionVariable guestSession
+        $denied = Invoke-WebRequest -Uri "$httpsUrl/api/auth/login" @https -WebSession $guestSession `
+            -Method Post -Headers @{ 'X-Recall-CSRF' = $guest.token } -ContentType 'application/json' `
+            -Body '{"email":"admin@recallos.test","password":"RecallDemo2026!"}' -SkipHttpErrorCheck
+        $session = Invoke-WebRequest -Uri "$httpsUrl/api/session" @https -WebSession $guestSession -SkipHttpErrorCheck
+        if ($denied.StatusCode -ne 401 -or $session.StatusCode -ne 401) {
+            throw 'The clean non-demo host did not reject the fixture credentials and leave the caller unauthenticated.'
+        }
+        Write-Host 'Clean non-demo HTTPS host rejected the published synthetic credentials and issued no authenticated session.'
+    } finally {
+        if (-not $isolated.HasExited) {
+            Stop-Process -Id $isolated.Id
+            $isolated.WaitForExit(5000) | Out-Null
+        }
     }
 }
