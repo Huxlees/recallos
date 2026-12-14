@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | D01 | Use a .NET 10 modular monolith with API and BackgroundService, backed by EF Core. | Keep deployment and local debugging simple while preserving module boundaries. |
 | D02 | Use SQLite for the local demo. Design for PostgreSQL and prove migration and concurrency behavior on that provider before declaring support. | Keep local startup self-contained and surface portability issues early. |
-| D03 | Use React, TypeScript, Tailwind CSS, and shadcn/ui. | Support an accessible, responsive staff console with typed API contracts. |
+| D03 | Use React, TypeScript, Tailwind CSS, and accessible custom UI primitives. | Support an accessible, responsive staff console with typed API contracts. |
 | D04 | Keep workflow policies deterministic and versioned. Separate an action suggestion, approval, execution, and outcome verification into observable records. | Make staff decisions traceable and preserve the meaning of existing cases when policies change. |
 | D05 | Run a deterministic administrative response classifier by default. Use a schema-validated optional local provider subject to evaluation. | Keep recovery usable without credentials, network access, or local model hardware. |
 | D06 | Ship a local-only synthetic demo with simulated integration adapters. | Make the full journey resettable, repeatable, and independent of paid services. |

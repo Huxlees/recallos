@@ -11,12 +11,12 @@ This audit compares the [acceptance criteria](02_ACCEPTANCE.md) with the impleme
 | R05 · Follow-ups | All categories, ownership, due windows, pause, resume and cancellation have persisted tests. [Case and patient checks](../web/e2e/cases.spec.ts) | Verified |
 | R06 · Lifecycle | The transition matrix and browser lifecycle cover guarded updates and attributable closure. [Transition checks](../tests/RecallOS.Tests/CaseTransitionTests.cs) | Verified |
 | R07 · Recovery engine | Competing workers produce one attempt. Cancellation rolls back pending writes, and reopening the database lets the eligible job run once. Process restart preserves queued work. [Recovery tests](../tests/RecallOS.Tests/RecoveryPersistenceTests.cs) | Verified |
-| R08 · Scheduling engine | The browser verifies adjacency, rescheduling and that two overlapping requests yield one booking and one conflict. Frontend unit tests cover ambiguous local times. [Scheduling](../web/e2e/scheduling.spec.ts) | Verified |
+| R08 · Scheduling engine | The browser verifies adjacency, rescheduling and that two overlapping requests yield one booking and one conflict. Vitest directly verifies daylight-saving gaps, repeated local times, and explicit earlier/later occurrence selection through `localInstant`. [Scheduling](../web/e2e/scheduling.spec.ts) · [time conversion tests](../web/src/api.test.ts) | Verified |
 | R09 · Communications | SMS, email and manual channels exercise approval, simulated delivery and failure, consent, and replay. [Communications](../web/e2e/communications.spec.ts) | Verified |
 | R10 · Templates | The allowlist and preview agreement pass unit and API checks. The browser editor previews resolved text and saves the validated template. [Communications](../web/e2e/communications.spec.ts) | Verified |
 | R11 · Response inbox | Tests exercise uncertain matching, role-based assignment, audited overrides, and competing reviews. [Inbox](../web/e2e/inbox.spec.ts) | Verified |
 | R12 · Classification | The 100-example corpus reproduces intent, confusion, and escalation results through the API. [Classifier evidence](CLASSIFIER_EVALUATION.md) | Verified |
-| R13 · Optional provider | Stub tests cover malformed or unavailable provider output, low confidence, conflicts, and baseline fallback. An actual local model comparison remains unverified. [Provider tests](../tests/RecallOS.Tests/ReplyProviderTests.cs) | Baseline and contract verified |
+| R13 · Optional provider | Stub tests cover malformed or unavailable provider output, low confidence, conflicts, and baseline fallback. An actual local model comparison remains unverified. [Provider tests](../tests/RecallOS.Tests/ReplyProviderTests.cs) | Partially verified: baseline and contract |
 | R14 · Retry | The controlled-clock and process checks exercise exhaustion, pause, consent, and one persisted retry. [Restart evidence](RESTART_AND_LATENCY.md) | Verified |
 | R15 · Escalations | Priority, deadline, assignment and duplicate suppression pass. An intervening reply can return the case to escalation with the original open task. [Task checks](../web/e2e/tasks.spec.ts) | Verified |
 | R16 · Staff tasks | Assignment, overdue filtering, notes, and resolution persist and update the open queue. [Task checks](../web/e2e/tasks.spec.ts) | Verified |
@@ -33,7 +33,7 @@ This audit compares the [acceptance criteria](02_ACCEPTANCE.md) with the impleme
 | R27 · Settings | Valid settings persist and are audited. Invalid timezones and unauthorized writes are rejected. [Settings](../web/e2e/audit.spec.ts) | Verified |
 | R28 · Alerts | Failure and overdue alerts deduplicate. A response alert navigates to its exact record and acknowledges with an audit entry. [Operations](OPERATIONS.md) | Verified |
 | R29 · Evaluation | The resettable fixture checks 100 case paths and the separate classifier benchmark reproduces 100 replies. [Scenario fixture](DEMO_SCENARIOS.md) | Verified |
-| R30 · Health | Fresh initialization, worker health, retry retention, restart and restored-container readiness pass. [Container verification](CONTAINER_SETUP.md) | Verified locally |
+| R30 · Health | Fresh initialization, worker health, retry retention, restart and restored-container readiness pass in the recorded SQLite and CI evidence. Current local verification reran SQLite; Docker and PostgreSQL were unavailable in the independent audit environment. [Container verification](CONTAINER_SETUP.md) | Partially verified: SQLite current, provider rerun unavailable |
 
 ## Audit fixes
 

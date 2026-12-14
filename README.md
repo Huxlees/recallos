@@ -158,6 +158,8 @@ pwsh -File scripts/test-browser.ps1 -VerifyDemoBoundary
 
 The suite covers domain transitions, persistence, restart and retry behavior, API contracts, frontend behavior, browser workflows, tenant isolation, permissions, security boundaries, reporting reconciliation, and the 100-case synthetic scenario fixture. See [QA](docs/QA.md) and the [test evidence](evidence/TEST_EVIDENCE.md).
 
+The current local verification reruns SQLite. PostgreSQL and Docker remain environment-dependent and must be rerun with a disposable PostgreSQL service and an available Docker daemon; the repository records prior CI/provider evidence separately.
+
 ## 11. AI Evaluation Results
 
 The committed `baseline-en-v1` benchmark covers 100 synthetic English replies with 10 examples per intent. It measures performance on this fixture. Real-world and multilingual performance remain unmeasured.

@@ -53,3 +53,5 @@ pwsh -File scripts/verify-demo-bundle.ps1 -Archive $zip.FullName -SourceRevision
 ```
 
 The included sample accounts and records are synthetic. Confirm the event, deadline, and official submission instructions before sending the package. [Judging review](RUBRIC_REVIEW.md)
+
+The current local verification covers the SQLite demo and browser boundary checks. PostgreSQL and Docker claims require the recorded CI/provider evidence or a fresh run in an environment with those services available; do not present them as a new local result when those services are unavailable.
