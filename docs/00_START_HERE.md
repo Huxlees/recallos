@@ -7,6 +7,10 @@ Start with the [demo guide](DEMO_GUIDE.md) for the runnable synthetic applicatio
 3. Review [proposed decisions](DECISIONS.md), [risks](RISKS.md), and [security boundaries](SECURITY.md).
 4. Use the [roadmap](IMPLEMENTATION_ROADMAP.md) and the [evidence guide](../evidence/README.md) to track phase results.
 
+## Repository layout
+
+[View the full file structure](images/recallos-file-structure.png) to find source code, tests, scripts, and evidence by folder.
+
 ## Workspace preflight
 
 | Item | What inspection found | Platform requirement |
